@@ -1,5 +1,6 @@
-#include "activitylist.h"
 #include "cbase.h"
+
+#include "activitylist.h"
 #include "eventlist.h"
 
 // memdbgon must be the last include file in a .cpp file!!!

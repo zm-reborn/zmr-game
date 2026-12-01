@@ -1,5 +1,6 @@
-#include "ammodef.h"
 #include "cbase.h"
+
+#include "ammodef.h"
 #include "filesystem.h"
 #ifdef CLIENT_DLL
 #include "hud.h"

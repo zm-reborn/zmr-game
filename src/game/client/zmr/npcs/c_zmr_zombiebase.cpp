@@ -1,5 +1,6 @@
-#include "bone_setup.h"
 #include "cbase.h"
+
+#include "bone_setup.h"
 #include "eventlist.h"
 #include "takedamageinfo.h"
 #include "vprof.h"

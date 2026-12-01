@@ -1,5 +1,6 @@
-#include "ammodef.h"
 #include "cbase.h"
+
+#include "ammodef.h"
 #include "glowstencil/c_glowbase.h"
 
 #include "c_zmr_player.h"

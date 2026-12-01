@@ -1,5 +1,6 @@
-#include "animation.h"
 #include "cbase.h"
+
+#include "animation.h"
 
 #include "npcr_motor_nonplayer.h"
 #include "npcr_nonplayer.h"

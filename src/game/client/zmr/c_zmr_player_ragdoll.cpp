@@ -1,5 +1,6 @@
-#include "c_zmr_player_ragdoll.h"
 #include "cbase.h"
+
+#include "c_zmr_player_ragdoll.h"
 
 #include "c_zmr_player.h"
 

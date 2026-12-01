@@ -5,9 +5,10 @@
 // $NoKeywords: $
 //=============================================================================//
 
+#include "cbase.h"
+
 #include "c_playerresource.h"
 #include "c_team.h"
-#include "cbase.h"
 #include "hud.h"
 
 #include <vgui/ILocalize.h>

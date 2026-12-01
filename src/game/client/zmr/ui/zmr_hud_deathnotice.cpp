@@ -1,8 +1,9 @@
+#include "cbase.h"
+
 #include "baseviewport.h"
 #include "c_baseplayer.h"
 #include "c_playerresource.h"
 #include "c_team.h"
-#include "cbase.h"
 #include "clientmode.h"
 #include "hud_macros.h"
 #include "hudelement.h"

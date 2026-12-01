@@ -1,5 +1,6 @@
-#include "c_playerresource.h"
 #include "cbase.h"
+
+#include "c_playerresource.h"
 #include "hudelement.h"
 #include "iclientmode.h"
 #include <vgui/ILocalize.h>

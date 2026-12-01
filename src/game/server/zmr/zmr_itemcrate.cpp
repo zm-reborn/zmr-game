@@ -1,5 +1,6 @@
-#include "TemplateEntities.h"
 #include "cbase.h"
+
+#include "TemplateEntities.h"
 #include "items.h"
 #include "mapentities.h"
 #include "props.h"

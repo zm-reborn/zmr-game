@@ -1,6 +1,6 @@
-#include "glowbase.h"
 #include "cbase.h"
 
+#include "glowbase.h"
 #include "zmr_shareddefs.h"
 
 #define GLOWTYPE_ALWAYS     0

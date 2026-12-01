@@ -1,6 +1,6 @@
-#include "ammodef.h"
 #include "cbase.h"
 
+#include "ammodef.h"
 #include "zmr_ammo.h"
 #include "zmr_shareddefs.h"
 

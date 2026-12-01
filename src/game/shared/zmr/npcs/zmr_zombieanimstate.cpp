@@ -1,5 +1,6 @@
-#include "animation.h"
 #include "cbase.h"
+
+#include "animation.h"
 #include <tier0/vprof.h>
 
 #include "zmr_zombieanimstate.h"

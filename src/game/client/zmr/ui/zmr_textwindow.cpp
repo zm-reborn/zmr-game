@@ -1,5 +1,6 @@
-#include "IGameUIFuncs.h"
 #include "cbase.h"
+
+#include "IGameUIFuncs.h"
 #include "hl2mp/ui/backgroundpanel.h"
 
 #include "zmr_textwindow.h"

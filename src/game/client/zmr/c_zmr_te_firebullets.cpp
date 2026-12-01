@@ -3,11 +3,11 @@
 // Purpose:
 //
 //=============================================================================//
+#include "cbase.h"
 
 #include "ammodef.h"
 #include "c_basetempentity.h"
 #include "c_te_effect_dispatch.h"
-#include "cbase.h"
 #include "shot_manipulator.h"
 #include <cliententitylist.h>
 

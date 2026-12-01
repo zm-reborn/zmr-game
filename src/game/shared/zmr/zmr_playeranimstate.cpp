@@ -1,7 +1,8 @@
+#include "cbase.h"
+
 #include "animation.h"
 #include "apparent_velocity_helper.h"
 #include "base_playeranimstate.h"
-#include "cbase.h"
 #include "datacache/imdlcache.h"
 #include "studio.h"
 #include "tier0/vprof.h"
