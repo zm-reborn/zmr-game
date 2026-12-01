@@ -1,5 +1,6 @@
-#include "activitylist.h"
 #include "cbase.h"
+
+#include "activitylist.h"
 #include "npcevent.h"
 
 #include "zmr_gamerules.h"

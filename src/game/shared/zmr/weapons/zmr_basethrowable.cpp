@@ -1,5 +1,6 @@
-#include "basegrenade_shared.h"
 #include "cbase.h"
+
+#include "basegrenade_shared.h"
 #include "in_buttons.h"
 #include "npcevent.h"
 

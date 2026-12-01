@@ -1,5 +1,6 @@
-#include "GameEventListener.h"
 #include "cbase.h"
+
+#include "GameEventListener.h"
 #include <ctime>
 #ifdef GAME_DLL
 #include "networkstringtable_gamedll.h"

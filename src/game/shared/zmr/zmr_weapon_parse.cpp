@@ -1,5 +1,6 @@
-#include "ammodef.h"
 #include "cbase.h"
+
+#include "ammodef.h"
 #include <KeyValues.h>
 
 #include "zmr_weapon_parse.h"
