@@ -3,6 +3,8 @@
 #include "npcr_motor.h"
 #include "zmr_survivor_attack_closerange.h"
 
+#include "bots/zmr_bot_tactics.h"
+
 // memdbgon must be the last include file in a .cpp file!!!
 #include "tier0/memdbgon.h"
 
@@ -28,12 +30,8 @@ void CSurvivorAttackCloseRangeSchedule::OnStart()
 
     if ( !IsMeleeing() )
     {
-        if ( pOuter->EquipWeaponOfType( BOTWEPRANGE_CLOSERANGE ) && pOuter->WeaponHasAmmo( pOuter->GetActiveWeapon() ) )
-        {
-            return;
-        }
-
-        if ( pOuter->EquipWeaponOfType( BOTWEPRANGE_LONGRANGE ) && pOuter->WeaponHasAmmo( pOuter->GetActiveWeapon() ) )
+        // Best gun for the distance and the amount of zombies around.
+        if ( pOuter->EquipBestWeaponFor( GetAttackTarget() ) && pOuter->WeaponHasAmmo( pOuter->GetActiveWeapon() ) )
         {
             return;
         }
@@ -65,15 +63,26 @@ void CSurvivorAttackCloseRangeSchedule::OnUpdate()
         return;
     }
 
+    // Swap to a better gun if the situation changed. (or if we ran dry)
+    if ( !IsMeleeing() )
+        pOuter->ReconsiderWeapon( pEnemy );
+
     if ( !pOuter->HasEquippedWeaponOfType( BOTWEPRANGE_MELEE ) && !pOuter->WeaponHasAmmo( pOuter->GetActiveWeapon() ) )
     {
         End( "No ammo left!" );
         return;
     }
 
+    // Something more dangerous showed up? (rate limited inside)
+    if ( CBaseEntity* pBetter = pOuter->FindBetterEnemy( pEnemy ) )
+    {
+        SetAttackTarget( pBetter );
+        pEnemy = pBetter;
+    }
+
     auto* pFollow = pOuter->GetFollowTarget();
 
-    if ( pFollow && pFollow->GetAbsOrigin().DistToSqr( pOuter->GetAbsOrigin() ) > ( 256.0f * 256.0f ) )
+    if ( pFollow && !pOuter->HasOwnTask() && pFollow->GetAbsOrigin().DistToSqr( pOuter->GetAbsOrigin() ) > ( 256.0f * 256.0f ) )
     {
         End( "Follow target was too far away to attack anymore!" );
         return;
@@ -103,23 +112,15 @@ void CSurvivorAttackCloseRangeSchedule::OnUpdate()
         m_bMovingToRange = false;
     }
 
-    Vector vecAimTarget;
-
-    // TODO: Aim at head?
-    vecAimTarget = pEnemy->WorldSpaceCenter();
+    // Aim depends on difficulty. (head vs body, tracking error)
+    Vector vecAimTarget = IsMeleeing() ? pEnemy->WorldSpaceCenter() : pOuter->GetAimPosition( pEnemy );
 
     pOuter->GetMotor()->FaceTowards( vecAimTarget );
 
-    // Fix this grace stuff as the bot will not aim accurately.
-    float grace = IsMeleeing() ? 60.0f : 8.0f;
-
-    if ( IsInRangeToAttack( pEnemy ) && pOuter->GetMotor()->IsFacing( vecAimTarget, grace ) )
+    if ( IsInRangeToAttack( pEnemy ) &&
+         ( !pOuter->MustStopToShoot() || pOuter->GetLocalVelocity().IsLengthLessThan( 1.0f ) ) )
     {
-        if ( pOuter->GetSenses()->CanSee( vecAimTarget ) &&
-             ( !pOuter->MustStopToShoot() || pOuter->GetLocalVelocity().IsLengthLessThan( 1.0f ) ) )
-        {
-            pOuter->PressFire1( 0.1f );
-        }
+        pOuter->TryFireAt( pEnemy, vecAimTarget, IsMeleeing() );
     }
 }
 
@@ -154,7 +155,8 @@ bool CSurvivorAttackCloseRangeSchedule::ShouldMoveBack( CBaseEntity* pEnemy ) co
 {
     float flDistSqr = pEnemy->GetAbsOrigin().DistToSqr( GetOuter()->GetPosition() );
 
-    float flMoveBackRange = IsMeleeing() ? 32.0f : 128.0f;
+    // Depends on the enemy type and our health. (Hulks and immolators are kited.)
+    float flMoveBackRange = ZMBotTactics::GetKeepAwayRange( GetOuter(), pEnemy, IsMeleeing() );
 
     if ( flDistSqr > ( flMoveBackRange * flMoveBackRange ) )
         return false;
@@ -201,12 +203,16 @@ void CSurvivorAttackCloseRangeSchedule::MoveBackFromThreat( CBaseEntity* pEnemy 
 
     Vector dir = ( vecMyPos - vecEnemyPos ).Normalized();
 
-    Vector vecTarget = vecMyPos + dir * 128.0f;
+    float flRetreatDist = MAX( 128.0f, ZMBotTactics::GetKeepAwayRange( pOuter, pEnemy, IsMeleeing() ) );
+    Vector vecTarget = vecMyPos + dir * flRetreatDist;
+
+    // Best spot away from the zombies, not just straight back.
+    bool bTactical = ZMBotTactics::FindRetreatPos( pOuter, pEnemy, flRetreatDist, vecTarget );
 
     CNavArea* pStart = pOuter->GetLastKnownArea();
     CNavArea* pGoal = TheNavMesh->GetNearestNavArea( vecTarget, true, 128.0f, false );
 
-    if ( pGoal )
+    if ( pGoal && !bTactical )
     {
         pGoal->GetClosestPointOnArea( vecTarget, &vecTarget );
     }

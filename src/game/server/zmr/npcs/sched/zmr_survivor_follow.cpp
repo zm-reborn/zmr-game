@@ -1,6 +1,9 @@
 #include "cbase.h"
 
 #include "zmr_survivor_follow.h"
+#include "zmr_survivor_objective.h"
+
+#include "bots/zmr_bot_squad.h"
 
 // memdbgon must be the last include file in a .cpp file!!!
 #include "tier0/memdbgon.h"
@@ -11,6 +14,11 @@ CSurvivorFollowSchedule::CSurvivorFollowSchedule()
 
 CSurvivorFollowSchedule::~CSurvivorFollowSchedule()
 {
+}
+
+NPCR::CSchedule<CZMPlayerBot>* CSurvivorFollowSchedule::CreateFriendSchedule()
+{
+    return new CSurvivorObjectiveSchedule;
 }
 
 void CSurvivorFollowSchedule::OnStart()
@@ -32,9 +40,32 @@ void CSurvivorFollowSchedule::OnUpdate()
         return;
     }
 
-    auto* pFollow = m_hFollowTarget.Get();
+    // Busy with our own objective / loot.
+    if ( pOuter->HasOwnTask() )
+    {
+        m_Path.Invalidate();
+        return;
+    }
 
-    if ( ( pFollow && !IsValidFollowTarget( pFollow ) ) || m_NextFollowTarget.IsElapsed() )
+    // The squad leader doesn't follow anybody, they lead.
+    if ( g_ZMBotSquad.IsLeader( pOuter ) )
+    {
+        if ( m_hFollowTarget.Get() )
+        {
+            m_hFollowTarget.Set( nullptr );
+            pOuter->SetFollowTarget( nullptr );
+            m_Path.Invalidate();
+        }
+        return;
+    }
+
+    auto* pFollow = m_hFollowTarget.Get();
+    auto* pLeader = g_ZMBotSquad.GetLeader();
+
+    // Leader changed.
+    bool bLeaderChanged = pLeader && pFollow != pLeader && pLeader != pOuter && IsValidFollowTarget( pLeader, true );
+
+    if ( ( pFollow && !IsValidFollowTarget( pFollow ) ) || m_NextFollowTarget.IsElapsed() || bLeaderChanged )
     {
         NextFollow();
 
@@ -43,9 +74,20 @@ void CSurvivorFollowSchedule::OnUpdate()
 
     bool bBusy = pOuter->IsBusy() == NPCR::RES_YES;
 
-    if ( m_Path.IsValid() && pFollow && !bBusy && ShouldMoveCloser( pFollow ) )
+    if ( pFollow && !bBusy && ShouldMoveCloser( pFollow ) )
     {
-        m_Path.Update( pOuter, pFollow, m_PathCost );
+        // We reached them before but they moved on. Catch up.
+        if ( !m_Path.IsValid() && m_NextRepath.IsElapsed() )
+        {
+            m_NextRepath.Start( 1.0f );
+            m_Path.SetGoalTolerance( 0.0f );
+            m_Path.Compute( pOuter, pFollow, m_PathCost );
+        }
+
+        if ( m_Path.IsValid() )
+        {
+            m_Path.Update( pOuter, pFollow, m_PathCost );
+        }
     }
 }
 
@@ -157,15 +199,25 @@ bool CSurvivorFollowSchedule::ShouldMoveCloser( CBasePlayer* pFollow ) const
 
     float flDistSqr = pOuter->GetAbsOrigin().DistToSqr( pFollow->GetAbsOrigin() );
 
-    //if
-    {
-        return ( flDistSqr > ( 128.0f * 128.0f ) );
-    }
+    // Followers stand at different distances so they don't all pile up on the same spot.
+    float flStandoff = 128.0f;
+    int index, count;
+    if ( g_ZMBotSquad.GetFollowerSlot( pOuter, index, count ) )
+        flStandoff += 32.0f * MIN( index, 3 );
+
+    return ( flDistSqr > ( flStandoff * flStandoff ) );
 }
 
 CBasePlayer* CSurvivorFollowSchedule::FindSurvivorToFollow( CBasePlayer* pIgnore, bool bAllowBot ) const
 {
     auto* pOuter = GetOuter();
+
+    // Always prefer the squad leader.
+    auto* pLeader = g_ZMBotSquad.GetLeader();
+    if ( pLeader && pLeader != pOuter && pLeader != pIgnore && IsValidFollowTarget( pLeader, true ) )
+    {
+        return pLeader;
+    }
 
     Vector mypos = pOuter->GetAbsOrigin();
 

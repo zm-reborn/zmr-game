@@ -2,6 +2,7 @@
 
 #include "npcs/zmr_playerbot.h"
 
+#include "bots/zmr_bot_pathcost.h"
 #include "zmr_bot_main.h"
 
 #include "npcr_path_chase.h"
@@ -17,6 +18,8 @@ public:
     ~CSurvivorFollowSchedule();
 
     virtual const char* GetName() const override { return "SurvivorFollow"; }
+
+    virtual NPCR::CSchedule<CZMPlayerBot>* CreateFriendSchedule() override;
 
     virtual void OnStart() override;
 
@@ -46,9 +49,10 @@ private:
     CBasePlayer* FindSurvivorToFollow( CBasePlayer* pIgnore = nullptr, bool bAllowBot = false ) const;
 
     NPCR::CChaseNavPath m_Path;
-    NPCR::CPathCostGroundOnly m_PathCost;
+    CZMBotSurvivorPathCost m_PathCost;
 
     CountdownTimer m_NextFollowTarget;
+    CountdownTimer m_NextRepath;
 
     CHandle<CBasePlayer> m_hFollowTarget;
 };

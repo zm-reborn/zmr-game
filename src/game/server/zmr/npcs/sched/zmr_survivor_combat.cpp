@@ -3,6 +3,10 @@
 #include "zmr_survivor_combat.h"
 #include "zmr_survivor_follow.h"
 
+#include "bots/zmr_bot_dangermap.h"
+#include "bots/zmr_bot_squad.h"
+#include "bots/zmr_bot_tactics.h"
+
 // memdbgon must be the last include file in a .cpp file!!!
 #include "tier0/memdbgon.h"
 
@@ -12,6 +16,7 @@ CSurvivorCombatSchedule::CSurvivorCombatSchedule()
 {
     m_pAttackCloseRangeSched = new CSurvivorAttackCloseRangeSchedule;
     m_pAttackLongRangeSched = new CSurvivorAttackLongRangeSchedule;
+    m_pThrowSched = new CSurvivorThrowSchedule;
 
     m_vecLookAt = vec3_origin;
     m_pLastLookArea = nullptr;
@@ -22,6 +27,7 @@ CSurvivorCombatSchedule::~CSurvivorCombatSchedule()
 {
     delete m_pAttackCloseRangeSched;
     delete m_pAttackLongRangeSched;
+    delete m_pThrowSched;
 }
 
 NPCR::CSchedule<CZMPlayerBot>* CSurvivorCombatSchedule::CreateFriendSchedule()
@@ -62,7 +68,17 @@ void CSurvivorCombatSchedule::OnUpdate()
     {
         m_NextEnemyScan.Start( 0.2f );
 
-        CBaseEntity* pClosestEnemy = pOuter->GetSenses()->GetClosestEntity();
+        // A group of zombies at a distance? Blow them up. (rate limited and difficulty checked inside)
+        Vector vecThrowTarget;
+        if ( pOuter->FindGrenadeTarget( vecThrowTarget ) )
+        {
+            m_pThrowSched->SetTarget( vecThrowTarget );
+            Intercept( m_pThrowSched, "Grenade on a group of zombies!" );
+            return;
+        }
+
+        // Most dangerous visible enemy first.
+        CBaseEntity* pClosestEnemy = pOuter->SelectBestEnemy();
 
         //CBaseEntity* pCurEnemy = m_hLastCombatTarget.Get();
 
@@ -72,7 +88,8 @@ void CSurvivorCombatSchedule::OnUpdate()
 
             if ( pOuter->HasAnyEffectiveRangeWeapons() )
             {
-                if ( pClosestEnemy->GetAbsOrigin().DistTo( pOuter->GetPosition() ) > 400.0f )
+                // Long range only when the target is far and nothing else is close.
+                if ( pClosestEnemy->GetAbsOrigin().DistTo( pOuter->GetPosition() ) > 400.0f && pOuter->GetNumVisibleEnemiesInRange( 250.0f ) == 0 )
                 {
                     m_pAttackLongRangeSched->SetAttackTarget( pClosestEnemy );
                     Intercept( m_pAttackLongRangeSched, "Trying to attack long range!" );
@@ -129,21 +146,71 @@ void CSurvivorCombatSchedule::OnUpdate()
 
             CNavArea* pMyArea = pOuter->GetLastKnownArea();
 
-            if ( pMyArea )
+            // Squad on the move: everybody watches their own sector around the leader.
+            float flSectorYaw;
+            bool bSector = g_ZMBotSquad.GetSectorYaw( pOuter, flSectorYaw );
+            if ( bSector )
             {
-                CNavArea* pArea = nullptr;
+                Vector dir;
+                AngleVectors( QAngle( 0.0f, flSectorYaw + random->RandomFloat( -40.0f, 40.0f ), 0.0f ), &dir );
+
+                m_vecLookAt = pOuter->EyePosition() + dir * 1024.0f;
+            }
+
+            if ( !bSector && pMyArea )
+            {
+                // Look towards the neighbor where we remember the most trouble. (randomness keeps it from being predictable)
+                CNavArea* pBestArea = nullptr;
+                float flBestScore = -FLT_MAX;
                 for ( int i = 0; i < NUM_DIRECTIONS; i++ )
                 {
-                    pArea = pMyArea->GetRandomAdjacentArea( (NavDirType)i );
-                    if ( pArea && pArea != m_pLastLookArea )
+                    CNavArea* pArea = pMyArea->GetRandomAdjacentArea( (NavDirType)i );
+                    if ( !pArea || pArea == m_pLastLookArea )
+                        continue;
+
+                    float flScore = g_ZMBotDangerMap.GetDanger( pArea ) * 3.0f + random->RandomFloat( 0.0f, 2.0f );
+                    if ( flScore > flBestScore )
                     {
-                        m_pLastLookArea = pArea;
-                        m_vecLookAt = pArea->GetRandomPoint() + Vector( 0.0f, 0.0f, 64.0f );
-                        break;
+                        flBestScore = flScore;
+                        pBestArea = pArea;
                     }
+                }
+
+                if ( pBestArea )
+                {
+                    m_pLastLookArea = pBestArea;
+                    m_vecLookAt = pBestArea->GetRandomPoint() + Vector( 0.0f, 0.0f, 64.0f );
                 }
             }
         }
+    }
+
+    // Nothing to shoot at, top off our weapon.
+    if ( !m_NextReloadCheck.HasStarted() || m_NextReloadCheck.IsElapsed() )
+    {
+        m_NextReloadCheck.Start( 1.0f );
+
+        CZMBaseWeapon* pWep = pOuter->GetActiveWeapon();
+        if ( pWep && pWep->UsesClipsForAmmo1() && pWep->Clip1() < ( pWep->GetMaxClip1() * 0.6f ) &&
+             pOuter->GetAmmoCount( pWep->GetPrimaryAmmoType() ) > 0 &&
+             pOuter->GetNumVisibleEnemiesInRange( 600.0f ) == 0 )
+        {
+            pOuter->PressReload( 0.1f );
+        }
+
+        // Prefer having a gun out.
+        if ( !pOuter->HasEquippedWeaponOfType( BOTWEPRANGE_CLOSERANGE ) && !pOuter->HasEquippedWeaponOfType( BOTWEPRANGE_LONGRANGE ) && !pOuter->GetCarriedObject() && !pOuter->WantsHands() )
+        {
+            if ( !pOuter->EquipWeaponOfType( BOTWEPRANGE_CLOSERANGE ) )
+                pOuter->EquipWeaponOfType( BOTWEPRANGE_LONGRANGE );
+        }
+    }
+
+    // Something else wants us to look somewhere. (objective, movement direction)
+    if ( pOuter->HasLookTarget() )
+    {
+        m_vecLookAt = pOuter->GetLookTarget();
+        m_NextLookAround.Start( 2.0f );
     }
 
     bool bIsFacing = pOuter->GetMotor()->IsFacing( m_vecLookAt );
@@ -217,7 +284,8 @@ bool CSurvivorCombatSchedule::ShouldMoveBack( CBaseEntity* pEnemy ) const
     float flDistSqr = pEnemy->GetAbsOrigin().DistToSqr( GetOuter()->GetPosition() );
 
     // ZMRTODO: Take into account velocity.
-    if ( flDistSqr > ( 128.0f * 128.0f ) )
+    float flRange = ZMBotTactics::GetKeepAwayRange( GetOuter(), pEnemy, false );
+    if ( flDistSqr > ( flRange * flRange ) )
         return false;
 
     return true;
@@ -234,13 +302,17 @@ void CSurvivorCombatSchedule::MoveBackFromThreat( CBaseEntity* pEnemy )
     dir.z = 0.0f;
     dir.NormalizeInPlace();
 
-    Vector vecTarget = vecMyPos + dir * 128.0f;
+    // Best spot away from the zombies, not just straight back.
+    float flRetreatDist = MAX( 128.0f, ZMBotTactics::GetKeepAwayRange( pOuter, pEnemy, false ) );
+    Vector vecTarget = vecMyPos + dir * flRetreatDist;
     Vector vecOriginalTarget = vecTarget;
+
+    bool bTactical = ZMBotTactics::FindRetreatPos( pOuter, pEnemy, flRetreatDist, vecTarget );
 
     CNavArea* pStart = pOuter->GetLastKnownArea();
     CNavArea* pGoal = TheNavMesh->GetNearestNavArea( vecTarget, true, 200.0f, false );
 
-    if ( pGoal )
+    if ( pGoal && !bTactical )
     {
         pGoal->GetClosestPointOnArea( vecTarget, &vecTarget );
 

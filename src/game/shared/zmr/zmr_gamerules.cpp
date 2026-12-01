@@ -20,6 +20,7 @@
 #include "zmr_player.h"
 #include "zmr_resource_system.h"
 #include "zmr_util.h"
+#include "bots/zmr_bot_manager.h"
 #else
 #include "c_zmr_player.h"
 #endif
@@ -794,6 +795,8 @@ bool CZMRules::ReplaceZM( CZMPlayer* pZM )
 
         if ( pPlayer->IsHLTV() ) continue;
 
+        if ( !CZMBotManager::CanBeChosenAsZM( pPlayer ) ) continue;
+
         switch ( pPlayer->GetParticipation() )
         {
         case ZMPART_ALLOWZM:
@@ -1059,6 +1062,9 @@ CZMPlayer* CZMRules::ChooseZM()
         if ( !pPlayer ) continue;
 
         if ( pPlayer->IsHLTV() ) continue;
+
+        // Bots can't be the ZM unless the server allows it.
+        if ( !CZMBotManager::CanBeChosenAsZM( pPlayer ) ) continue;
 
         switch ( pPlayer->GetParticipation() )
         {

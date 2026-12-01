@@ -8,10 +8,12 @@
 #include "npcr_path_cost.h"
 #include "npcr_path_follow.h"
 
+#include "bots/zmr_bot_pathcost.h"
 #include "zmr_bot_main.h"
 #include "zmr_survivor_attack.h"
 #include "zmr_survivor_attack_closerange.h"
 #include "zmr_survivor_attack_longrange.h"
+#include "zmr_survivor_throw.h"
 
 //
 // Monitors bot's combat state.
@@ -49,12 +51,13 @@ private:
     void MoveBackFromThreat( CBaseEntity* pEnemy );
 
     NPCR::CFollowNavPath m_Path;
-    NPCR::CPathCostGroundOnly m_PathCost;
+    CZMBotSurvivorPathCost m_PathCost;
     CountdownTimer m_NextEnemyScan;
     CountdownTimer m_NextRangeCheck;
 
     CountdownTimer m_NextHeardLook;
     CountdownTimer m_NextLookAround;
+    CountdownTimer m_NextReloadCheck;
     CNavArea* m_pLastLookArea;
     Vector m_vecLookAt;
 
@@ -63,4 +66,5 @@ private:
 
     CSurvivorAttackCloseRangeSchedule* m_pAttackCloseRangeSched;
     CSurvivorAttackLongRangeSchedule* m_pAttackLongRangeSched;
+    CSurvivorThrowSchedule* m_pThrowSched;
 };
