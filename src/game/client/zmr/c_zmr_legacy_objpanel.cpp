@@ -1,4 +1,4 @@
-﻿#include "KeyValues.h"
+#include "KeyValues.h"
 #include "baseviewport.h"
 #include "cbase.h"
 #include "cdll_client_int.h"

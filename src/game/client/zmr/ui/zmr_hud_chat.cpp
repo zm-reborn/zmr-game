@@ -1,4 +1,4 @@
-﻿#include "c_playerresource.h"
+#include "c_playerresource.h"
 #include "c_team.h"
 #include "cbase.h"
 #include "hud_macros.h"
