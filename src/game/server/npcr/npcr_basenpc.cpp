@@ -1,5 +1,6 @@
-#include "basecombatcharacter.h"
 #include "cbase.h"
+
+#include "basecombatcharacter.h"
 #include "vprof.h"
 
 #include "npcr_basenpc.h"

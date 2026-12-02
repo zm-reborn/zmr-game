@@ -1,5 +1,6 @@
-#include "ammodef.h"
 #include "cbase.h"
+
+#include "ammodef.h"
 #ifdef CLIENT_DLL
 #include "prediction.h"
 #include "ui/zmr_hud_itemhistory.h"

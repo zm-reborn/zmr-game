@@ -1,5 +1,6 @@
-#include "c_playerresource.h"
 #include "cbase.h"
+
+#include "c_playerresource.h"
 #include "filesystem.h"
 
 #include <steam/steam_api.h>

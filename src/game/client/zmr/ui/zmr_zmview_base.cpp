@@ -1,5 +1,6 @@
-#include "IGameUIFuncs.h"
 #include "cbase.h"
+
+#include "IGameUIFuncs.h"
 #include "clienteffectprecachesystem.h"
 #include "fx_quad.h"
 #include "hud.h" // CHudElement

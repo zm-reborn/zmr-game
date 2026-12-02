@@ -1,5 +1,6 @@
-#include "activitylist.h"
 #include "cbase.h"
+
+#include "activitylist.h"
 #include "eventlist.h"
 #include "npcevent.h"
 
