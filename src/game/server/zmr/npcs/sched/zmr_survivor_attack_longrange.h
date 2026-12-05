@@ -2,9 +2,11 @@
 
 #include "npcs/zmr_playerbot.h"
 
+#include "bots/zmr_bot_pathcost.h"
 #include "zmr_bot_main.h"
 #include "zmr_survivor_attack.h"
 #include "zmr_survivor_attack_closerange.h"
+#include "zmr_survivor_throw.h"
 
 #include "npcr_motor.h"
 #include "npcr_path_cost.h"
@@ -34,7 +36,8 @@ public:
 
 private:
     NPCR::CFollowNavPath m_Path;
-    NPCR::CPathCostGroundOnly m_PathCost;
+    CZMBotSurvivorPathCost m_PathCost;
 
     CSurvivorAttackCloseRangeSchedule* m_pAttackCloseRangeSched;
+    CSurvivorThrowSchedule* m_pThrowSched;
 };

@@ -8,11 +8,13 @@
 CSurvivorAttackLongRangeSchedule::CSurvivorAttackLongRangeSchedule()
 {
     m_pAttackCloseRangeSched = new CSurvivorAttackCloseRangeSchedule;
+    m_pThrowSched = new CSurvivorThrowSchedule;
 }
 
 CSurvivorAttackLongRangeSchedule::~CSurvivorAttackLongRangeSchedule()
 {
     delete m_pAttackCloseRangeSched;
+    delete m_pThrowSched;
 }
 
 void CSurvivorAttackLongRangeSchedule::OnStart()
@@ -48,22 +50,37 @@ void CSurvivorAttackLongRangeSchedule::OnUpdate()
         return;
     }
 
-    if ( pEnemy->GetAbsOrigin().DistTo( pOuter->GetPosition() ) < 128.0f )
+    // A group at a distance is a job for a grenade. (rate limited and difficulty checked inside)
+    Vector vecThrowTarget;
+    if ( pOuter->FindGrenadeTarget( vecThrowTarget ) )
+    {
+        m_pThrowSched->SetTarget( vecThrowTarget );
+        Intercept( m_pThrowSched, "Grenade on a group of zombies!" );
+        return;
+    }
+
+    // Something more dangerous showed up? (rate limited inside)
+    if ( CBaseEntity* pBetter = pOuter->FindBetterEnemy( pEnemy ) )
+    {
+        SetAttackTarget( pBetter );
+        pEnemy = pBetter;
+    }
+
+    // Too close, or getting swarmed.
+    if ( pEnemy->GetAbsOrigin().DistTo( pOuter->GetPosition() ) < 128.0f || pOuter->GetNumVisibleEnemiesInRange( 200.0f ) >= 2 )
     {
         m_pAttackCloseRangeSched->SetAttackTarget( pEnemy );
         Intercept( m_pAttackCloseRangeSched, "Enemy too close!" );
         return;
     }
 
-    Vector vecAimTarget;
-
-    vecAimTarget = pEnemy->WorldSpaceCenter();
+    Vector vecAimTarget = pOuter->GetAimPosition( pEnemy );
 
     pOuter->GetMotor()->FaceTowards( vecAimTarget );
 
-    if ( pOuter->GetMotor()->IsFacing( vecAimTarget, 1.0f ) && pOuter->GetSenses()->CanSee( vecAimTarget ) )
+    if ( !pOuter->MustStopToShoot() || pOuter->GetLocalVelocity().IsLengthLessThan( 1.0f ) )
     {
-        pOuter->PressFire1( 0.1f );
+        pOuter->TryFireAt( pEnemy, vecAimTarget, false );
     }
 }
 

@@ -2,6 +2,7 @@
 
 #include "npcs/zmr_playerbot.h"
 
+#include "bots/zmr_bot_pathcost.h"
 #include "zmr_bot_main.h"
 #include "zmr_survivor_attack.h"
 
@@ -47,7 +48,7 @@ private:
     void MoveBackFromThreat( CBaseEntity* pEnemy );
 
     NPCR::CFollowNavPath m_Path;
-    NPCR::CPathCostGroundOnly m_PathCost;
+    CZMBotSurvivorPathCost m_PathCost;
     bool m_bMovingToRange;
     bool m_bMovingOutOfRange;
     CountdownTimer m_NextRangeCheck;
