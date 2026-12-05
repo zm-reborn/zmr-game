@@ -1428,13 +1428,9 @@ void CZMEntTriggerEntityCount::InputCount( inputdata_t& inputData )
 
     touchlink_t* root = static_cast<touchlink_t*>( GetDataObject( TOUCHLINK ) );
 
-    if ( !root )
-    {
-        DevMsg( "No touch link found for trigger_entitycount!\n" );
-        return;
-    }
-
-    for ( touchlink_t* link = root->nextLink; link != root; link = link->nextLink )
+    // No touch link means nothing has touched the trigger yet, so the count is 0.
+    // Don't bail out here, the outputs still need to fire.
+    for ( touchlink_t* link = root ? root->nextLink : nullptr; root && link != root; link = link->nextLink )
     {
         CBaseEntity* pEnt = link->entityTouched.Get();
 
