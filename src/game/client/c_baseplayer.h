@@ -528,6 +528,11 @@ private:
 
 	bool			m_bFiredWeapon;
 
+#ifndef ZMR
+	// Player flashlight dynamic light pointers
+	CFlashlightEffect *m_pFlashlight;
+#endif
+
 	typedef CHandle<C_BaseCombatWeapon> CBaseCombatWeaponHandle;
 	CNetworkVar( CBaseCombatWeaponHandle, m_hLastWeapon );
 

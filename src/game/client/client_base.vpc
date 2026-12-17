@@ -57,7 +57,7 @@ $Configuration
 		$PreprocessorDefinitions		"$BASE;NO_STRING_T;CLIENT_DLL;VECTOR;VERSION_SAFE_STEAM_API_INTERFACES;PROTECTED_THINGS_ENABLE" 
 		$PreprocessorDefinitions		"$BASE;INCLUDED_STEAM2_USERID_STRUCTS" 
 		$PreprocessorDefinitions		"$BASE;fopen=dont_use_fopen" [$WIN32]
-		$PreprocessorDefinitions		"$BASE;USE_WEBM_FOR_REPLAY;" [$LINUXALL]
+		$PreprocessorDefinitions		"$BASE;USE_WEBM_FOR_REPLAY;" [$LINUXALL && !$SOURCESDK]
 		$Create/UsePrecompiledHeader	"Use Precompiled Header (/Yu)"
 		$Create/UsePCHThroughFile		"cbase.h"
 		$PrecompiledHeaderFile			"$(IntDir)/client.pch"
@@ -80,16 +80,116 @@ $Configuration
 
 $Project
 {
+	$Folder "Replay" [!$ZMR]
+	{
+		$File	"replay/replaycamera.cpp"
+		$File	"replay/replaycamera.h"
+		$File	"replay/cdll_replay.cpp"
+		$File	"replay/cdll_replay.h"
+		
+		$File	"replay/gamedefs.h"	[$BUILD_REPLAY]
+		$File	"replay/gamedefs.cpp"	[$BUILD_REPLAY]
+		$File	"replay/replay_ragdoll.cpp"	[$BUILD_REPLAY]
+		$File	"replay/replay_ragdoll.h"	[$BUILD_REPLAY]
+		$File	"replay/replay_screenshot.cpp"	[$BUILD_REPLAY]
+		$File	"replay/replay_screenshot.h"	[$BUILD_REPLAY]
+		$File	"replay/replayperformanceplaybackhandler.h"	[$BUILD_REPLAY]
+		$File	"replay/replayperformanceplaybackhandler.cpp"	[$BUILD_REPLAY]
+		$File	"replay/replayrenderer.cpp"	[$BUILD_REPLAY]
+		$File	"replay/replayrenderer.h"	[$BUILD_REPLAY]
+		$File	"replay/replayvideo.cpp"	[$BUILD_REPLAY]
+		$File	"replay/replayvideo.h"	[$BUILD_REPLAY]
+		
+		$File	"replay/genericclassbased_replay.cpp"	[$BUILD_REPLAY]
+		$File	"replay/genericclassbased_replay.h"	[$BUILD_REPLAY]
+		
+		$File	"$SRCDIR\game\shared\replay_gamestats_shared.cpp"	[$BUILD_REPLAY]
+		$File	"$SRCDIR\game\shared\replay_gamestats_shared.h"	[$BUILD_REPLAY]
+		
+		$File	"$SRCDIR\game\client\youtubeapi.h"	[$BUILD_REPLAY]
+		$File	"$SRCDIR\game\client\youtubeapi.cpp"	[$BUILD_REPLAY]
+		{
+			$Configuration
+			{
+				$Compiler
+				{
+					$Create/UsePrecompiledHeader	"Not Using Precompiled Headers"
+				}
+			}
+		}
+		
+		$Folder "UI"	[$BUILD_REPLAY]
+		{
+			$File	"replay\vgui\replaybrowserbasepage.cpp"
+			$File	"replay\vgui\replaybrowserbasepage.h"
+			$File	"replay\vgui\replaybrowserbasepanel.cpp"
+			$File	"replay\vgui\replaybrowserbasepanel.h"
+			$File	"replay\vgui\replayconfirmquitdlg.cpp"
+			$File	"replay\vgui\replayconfirmquitdlg.h"
+			$File	"replay\vgui\replaybrowserdetailspanel.cpp"
+			$File	"replay\vgui\replaybrowserdetailspanel.h"
+			$File	"replay\vgui\replaybrowseritemmanager.cpp"
+			$File	"replay\vgui\replaybrowseritemmanager.h"
+			$File	"replay\vgui\replaybrowserlistitempanel.cpp"
+			$File	"replay\vgui\replaybrowserlistitempanel.h"
+			$File	"replay\vgui\replaybrowserlistpanel.cpp"
+			$File	"replay\vgui\replaybrowserlistpanel.h"
+			$File	"replay\vgui\replaybrowsermainpanel.cpp"
+			$File	"replay\vgui\replaybrowsermainpanel.h"
+			$File	"replay\vgui\replaybrowsermovieplayerpanel.cpp"
+			$File	"replay\vgui\replaybrowsermovieplayerpanel.h"
+			$File	"replay\vgui\replaybrowserpreviewpanel.cpp"
+			$File	"replay\vgui\replaybrowserpreviewpanel.h"
+			$File	"replay\vgui\replaybrowserrenderdialog.cpp"
+			$File	"replay\vgui\replaybrowserrenderdialog.h"
+			$File	"replay\vgui\replayinputpanel.cpp"
+			$File	"replay\vgui\replayinputpanel.h"
+			$File	"replay\vgui\replaymessagepanel.cpp"
+			$File	"replay\vgui\replaymessagepanel.h"
+			$File	"replay\vgui\replayperformanceeditor.cpp"
+			$File	"replay\vgui\replayperformanceeditor.h"
+			$File	"replay\vgui\replayperformancesavedlg.cpp"
+			$File	"replay\vgui\replayperformancesavedlg.h"
+			$File	"replay\vgui\replayrenderoverlay.cpp"
+			$File	"replay\vgui\replayrenderoverlay.h"
+			$File	"replay\vgui\replayreminderpanel.cpp"
+			$File	"replay\vgui\replayreminderpanel.h"
+			$File	"replay\replayyoutubeapi.cpp"
+			$File	"replay\replayyoutubeapi.h"
+			$File	"replay\replayyoutubeapi_key.cpp" [!$SOURCESDK]
+			$File	"replay\replayyoutubeapi_key_sdk.cpp" [$SOURCESDK]
+			
+			$File	"game_controls\slideshowpanel.cpp"
+			$File	"game_controls\slideshowpanel.h"
+			
+			$File	"$SRCDIR\common\movieobjects\timeutils.cpp"
+			{
+				$Configuration
+				{
+					$Compiler
+					{
+						$Create/UsePrecompiledHeader	"Not Using Precompiled Headers"
+					}
+				}
+			}
+			$File	"$SRCDIR\public\movieobjects\timeutils.h"
+		}
+	}
+		
 	$Folder	"Source Files"
 	{
 		$File	"hl2\C_Func_Monitor.cpp"
 		$File	"geiger.cpp"
 		$File	"history_resource.cpp"
-		//$File	"hud_weapon.cpp"
+		$File	"hud_weapon.cpp" [!$ZMR]
+		$File	"train.cpp" [!$ZMR]
 		$File	"$SRCDIR\game\shared\weapon_parse_default.cpp"
+		$File	"$SRCDIR\game\shared\achievement_saverestore.cpp" [!$ZMR]
+		$File	"$SRCDIR\game\shared\achievement_saverestore.h" [!$ZMR]
 		$File	"$SRCDIR\game\shared\achievementmgr.cpp"
 		$File	"$SRCDIR\game\shared\achievementmgr.h"
 		$File   "$SRCDIR\game\shared\achievements_and_stats_interface.h"
+		$File	"$SRCDIR\game\shared\achievements_hlx.cpp" [!$ZMR]
 		$File	"achievement_notification_panel.cpp"
 		$File	"achievement_notification_panel.h"
 		$File	"$SRCDIR\game\shared\activitylist.cpp"
@@ -118,6 +218,7 @@ $Project
 		$File	"$SRCDIR\game\shared\beam_shared.cpp"
 		$File	"$SRCDIR\public\bone_accessor.cpp"
 		$File	"bone_merge_cache.cpp"
+		$File	"c_ai_basehumanoid.cpp" [!$ZMR]
 		$File	"c_ai_basenpc.cpp"
 		$File	"c_baseanimating.cpp"
 		$File	"c_baseanimatingoverlay.cpp"
@@ -152,6 +253,7 @@ $Project
 		$File	"c_func_smokevolume.cpp"
 		$File	"c_func_tracktrain.cpp"
 		$File	"c_gib.cpp"
+		$File	"c_hairball.cpp" [!$ZMR]
 		$File	"c_info_overlay_accessor.cpp"
 		$File	"c_lightglow.cpp"
 		$File	"C_MaterialModifyControl.cpp"
@@ -173,6 +275,8 @@ $Project
 		$File	"c_rumble.cpp"
 		$File	"c_sceneentity.cpp"
 		$File	"c_shadowcontrol.cpp"
+		$File	"c_slideshow_display.cpp" [!$ZMR]
+		$File	"c_slideshow_display.h" [!$ZMR]
 		$File	"c_soundscape.cpp"
 		$File	"c_spotlight_end.cpp"
 		$File	"c_sprite.cpp"
@@ -183,6 +287,7 @@ $Project
 		$File	"c_test_proxytoggle.cpp"
 		$File	"c_user_message_register.cpp"
 		$File	"c_vehicle_choreo_generic.cpp"
+		$File	"c_vehicle_jeep.cpp" [!$ZMR]
 		$File	"c_vguiscreen.cpp"
 		$File	"hl2\c_waterbullet.cpp"
 		$File	"C_WaterLODControl.cpp"
@@ -227,6 +332,7 @@ $Project
 		$File	"$SRCDIR\game\shared\env_detail_controller.cpp"
 		$File	"$SRCDIR\game\shared\env_wind_shared.cpp"
 		$File	"$SRCDIR\game\shared\eventlist.cpp"
+		$File	"flashlighteffect.cpp" [!$ZMR]
 		$File	"$SRCDIR\game\shared\func_ladder.cpp"
 		$File	"functionproxy.cpp"
 		$File	"fx_blood.cpp"
@@ -259,7 +365,7 @@ $Project
 		$File	"hud_basetimer.cpp"
 		$File	"hud_bitmapnumericdisplay.cpp"
 		$File	"hud_closecaption.cpp"
-		//$File	"hud_crosshair.cpp"
+		$File	"hud_crosshair.cpp" [!$ZMR]
 		$File	"hud_element_helper.cpp"
 		$File	"hl2\hud_filmdemo.cpp"
 		$File	"hl2\hud_hdrdemo.cpp"
@@ -268,6 +374,7 @@ $Project
 		$File	"hud_numericdisplay.cpp"
 		$File	"hud_pdump.cpp"
 		$File	"hud_redraw.cpp"
+		$File	"hud_vehicle.cpp" [!$ZMR]
 		$File	"$SRCDIR\game\shared\igamesystem.cpp"
 		$File	"in_camera.cpp"
 		$File	"in_joystick.cpp"
@@ -275,6 +382,7 @@ $Project
 		$File	"in_steamcontroller.cpp"
 		$File	"initializer.cpp"
 		$File	"interpolatedvar.cpp"
+		$File	"IsNPCProxy.cpp" [!$ZMR]
 		$File	"lampbeamproxy.cpp"
 		$File	"lamphaloproxy.cpp"
 		$File	"$SRCDIR\game\shared\mapentities_shared.cpp"
@@ -311,6 +419,8 @@ $Project
 		$File	"physpropclientside.cpp"
 		$File	"playerandobjectenumerator.cpp"
 		$File	"playerspawncache.cpp"
+		$File	"$SRCDIR\game\shared\point_bonusmaps_accessor.cpp" [!$ZMR]
+		$File	"$SRCDIR\game\shared\point_bonusmaps_accessor.h" [!$ZMR]
 		$File	"$SRCDIR\game\shared\point_posecontroller.cpp"
 		$File	"$SRCDIR\game\shared\precache_register.cpp"
 		$File	"$SRCDIR\game\shared\predictableid.cpp"
@@ -327,6 +437,7 @@ $Project
 		$File	"basepresence.cpp"			[$WINDOWS||$POSIX]
 		$File	"basepresence_xbox.cpp"		[$X360]
 		$File	"$SRCDIR\game\shared\rope_helpers.cpp"
+		$File	"$SRCDIR\game\shared\saverestore.cpp" [!$ZMR]
 		$File	"$SRCDIR\game\shared\sceneentity_shared.cpp"
 		$File	"ScreenSpaceEffects.cpp"
 		$File	"$SRCDIR\game\shared\sequence_Transitioner.cpp"
@@ -341,10 +452,12 @@ $Project
 		$File	"spritemodel.cpp"
 		$File	"$SRCDIR\game\shared\SpriteTrail.cpp"
 		$File	"$SRCDIR\game\shared\studio_shared.cpp"
+		$File	"steamshare.cpp" [!$ZMR]
 		$File	"studio_stats.cpp"
 		$File	"studio_stats.h"
 		$File	"$SRCDIR\game\shared\takedamageinfo.cpp"
 		$File	"$SRCDIR\game\shared\teamplay_gamerules.cpp"
+		$File	"$SRCDIR\game\shared\teamplayroundbased_gamerules.cpp" [!$ZMR]
 		$File	"$SRCDIR\game\shared\test_ehandle.cpp"
 		$File	"text_message.cpp"
 		$File	"texturescrollmaterialproxy.cpp"
@@ -371,10 +484,13 @@ $Project
 		$File	"vgui_loadingdiscpanel.cpp"
 		$File	"vgui_messagechars.cpp"
 		$File	"vgui_netgraphpanel.cpp"
+		$File	"vgui_slideshow_display_screen.cpp" [!$ZMR]
 		$File	"view.cpp"
 		$File	"view_beams.cpp"
 		$File	"view_effects.cpp"
 		$File	"view_scene.cpp"
+		$File	"viewangleanim.cpp" [!$ZMR]
+		$File	"ViewConeImage.cpp" [!$ZMR]
 		$File	"viewdebug.cpp"
 		$File	"viewdebug.h"
 		$File	"viewpostprocess.cpp"
@@ -398,6 +514,17 @@ $Project
 		$File	"$SRCDIR\public\haptics\haptic_utils.cpp"	[$WINDOWS&&!$X360]
 
 		$File	"$SRCDIR\game\shared\secure_command_line.cpp"
+
+
+		$Folder	"Sixense" [!$SOURCESDK]
+		{
+			$File	"sixense\in_sixense.cpp"
+			$File	"sixense\in_sixense.h"
+			$File	"sixense\in_sixense_gesture_bindings.cpp"
+			$File	"sixense\in_sixense_gesture_bindings.h"
+			$File	"$SRCDIR\game\shared\sixense\sixense_convars.cpp"
+			$File	"$SRCDIR\game\shared\sixense\sixense_convars_extern.h"
+		}
 		
 		// Files not using precompiled header cbase.h
 
@@ -541,6 +668,12 @@ $Project
 		}
 
 	}
+
+	$Folder	"MP3" [!$ZMR && ($WINDOWS||$POSIX)]
+	{
+		$File	"mp3player.cpp"
+		$File	"mp3player.h"
+	}
 	
 	$Folder	"Tool Framework"
 	{
@@ -600,6 +733,7 @@ $Project
 		$File	"c_team.h"
 		$File	"c_tesla.h"
 		$File	"c_tracer.h"
+		$File	"c_vehicle_jeep.h" [!$ZMR]
 		$File	"c_user_message_register.h"
 		$File	"c_vguiscreen.h"
 		$File	"c_weapon__stubs.h"
@@ -620,6 +754,7 @@ $Project
 		$File	"colorcorrectionmgr.h"
 		$File	"detailobjectsystem.h"
 		$File	"enginesprite.h"
+		$File	"flashlighteffect.h" [!$ZMR]
 		$File	"fontabc.h"
 		$File	"functionproxy.h"
 		$File	"fx.h"
@@ -649,7 +784,7 @@ $Project
 		$File	"hud_bitmapnumericdisplay.h"
 		$File	"hud_chat.h"
 		$File	"hud_closecaption.h"
-		//$File	"hud_crosshair.h"
+		$File	"hud_crosshair.h" [!$ZMR]
 		$File	"hud_element_helper.h"
 		$File	"hud_lcd.h"
 		$File	"hud_macros.h"
@@ -689,6 +824,7 @@ $Project
 		$File	"lerp_functions.h"
 		$File	"menu.h"
 		$File	"movehelper_client.h"
+		$File	"mumble.h" [!$ZMR]
 		$File	"networkstringtable_clientdll.h"
 		$File	"panelmetaclassmgr.h"
 		$File	"particle_collision.h"
@@ -723,6 +859,8 @@ $Project
 		$File	"smoke_fog_overlay.h"
 		$File	"splinepatch.h"
 		$File	"$SRCDIR\public\steam\steam_api.h"
+		$File	"steamshare.h"
+		$File	"TeamBitmapImage.h"
 		$File	"tempent.h"
 		$File	"text_message.h"
 		$File	"timedevent.h"
@@ -741,6 +879,8 @@ $Project
 		$File	"vguicenterprint.h"
 		$File	"view.h"
 		$File	"view_scene.h"
+		$File	"viewangleanim.h" [!$ZMR]
+		$File	"ViewConeImage.h" [!$ZMR]
 		$File	"viewrender.h"
 		$File	"weapon_selection.h"
 		$File	"weapons_resource.h"
@@ -752,7 +892,6 @@ $Project
 
 	$Folder	"Public Header Files"
 	{
-		$File	"$SRCDIR\public\mathlib\amd3dx.h"
 		$File	"$SRCDIR\public\vgui_controls\AnimationController.h"
 		$File	"$SRCDIR\public\basehandle.h"
 		$File	"$SRCDIR\public\tier0\basetypes.h"
@@ -988,6 +1127,7 @@ $Project
 		$File	"$SRCDIR\game\shared\base_playeranimstate.h"
 		$File	"$SRCDIR\game\shared\baseentity_shared.h"
 		$File	"$SRCDIR\game\shared\basegrenade_shared.h"
+		$File	"$SRCDIR\game\shared\hl2\basehlcombatweapon_shared.h" [!$ZMR]
 		$File	"$SRCDIR\game\shared\baseparticleentity.h"
 		$File	"$SRCDIR\game\shared\baseplayer_shared.h"
 		$File	"$SRCDIR\game\shared\baseviewmodel_shared.h"
@@ -1019,6 +1159,7 @@ $Project
 		$File	"$SRCDIR\game\shared\gamestringpool.h"
 		$File	"$SRCDIR\game\shared\gamevars_shared.h"
 		$File	"$SRCDIR\game\shared\groundlink.h"
+		$File	"$SRCDIR\game\shared\hl2\hl2_player_shared.h" [!$ZMR]
 		$File	"$SRCDIR\game\shared\hl2\hl_movedata.h"
 		$File	"$SRCDIR\game\shared\ichoreoeventcallback.h"
 		$File	"$SRCDIR\game\shared\IEffects.h"
@@ -1049,6 +1190,7 @@ $Project
 		$File	"$SRCDIR\game\shared\predictioncopy.h"
 		$File	"$SRCDIR\game\shared\ragdoll_shared.h"
 		$File	"$SRCDIR\game\shared\rope_helpers.h"
+		$File	"$SRCDIR\game\shared\saverestore.h" [!$ZMR]
 		$File	"$SRCDIR\game\shared\saverestore_bitstring.h"
 		$File	"$SRCDIR\game\shared\saverestore_utlclass.h"
 		$File	"$SRCDIR\game\shared\saverestore_utlsymbol.h"
@@ -1073,6 +1215,7 @@ $Project
 		$File	"$SRCDIR\game\shared\teamplay_gamerules.h"
 		$File	"$SRCDIR\game\shared\teamplayroundbased_gamerules.h"
 		$File	"$SRCDIR\game\shared\tempentity.h"
+		$File	"$SRCDIR\game\shared\touchlink.h"
 		$File	"$SRCDIR\game\shared\usercmd.h"
 		$File	"$SRCDIR\game\shared\usermessages.h"
 		$File	"$SRCDIR\game\shared\util_shared.h"
@@ -1089,6 +1232,7 @@ $Project
 		$File	"$SRCDIR\game\shared\weapon_proficiency.h"
 		$File	"$SRCDIR\game\shared\weapon_ifmsteadycam.h"
 		$File	"$SRCDIR\game\shared\mp_shareddefs.h"
+	}
 
 	$Folder	"game_controls Header Files"
 	{

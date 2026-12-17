@@ -18,7 +18,11 @@
 #include "globalstate.h"
 #include "datacache/imdlcache.h"
 
-
+#ifndef ZMR
+#ifdef HL2_DLL
+#include "npc_playercompanion.h"
+#endif // HL2_DLL
+#endif
 
 #ifdef ZMR
 #include "zmr_shareddefs.h"
@@ -1450,6 +1454,11 @@ public:
 		g_TouchManager.LevelInitPreEntity();
 		g_AimManager.LevelInitPreEntity();
 		g_SimThinkManager.LevelInitPreEntity();
+#ifndef ZMR
+#ifdef HL2_DLL
+		OverrideMoveCache_LevelInitPreEntity();
+#endif	// HL2_DLL
+#endif
 	}
 	void LevelShutdownPreEntity()
 	{
@@ -1460,6 +1469,11 @@ public:
 		g_TouchManager.LevelShutdownPostEntity();
 		g_AimManager.LevelShutdownPostEntity();
 		g_SimThinkManager.LevelShutdownPostEntity();
+#ifndef ZMR
+#ifdef HL2_DLL
+		OverrideMoveCache_LevelShutdownPostEntity();
+#endif // HL2_DLL
+#endif
 		CBaseEntityClassList *pClassList = s_pClassLists;
 		while ( pClassList )
 		{

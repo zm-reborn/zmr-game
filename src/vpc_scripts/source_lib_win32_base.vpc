@@ -39,7 +39,7 @@ $Configuration
 
 	$Compiler [$WIN32]
 	{
-		$EnableEnhancedInstructionSet	"Streaming SIMD Extensions 2 (/arch:SSE2)"
+		$EnableEnhancedInstructionSet	"Streaming SIMD Extensions (/arch:SSE)"
 	}
 	
 	$PreBuildEvent
@@ -55,7 +55,7 @@ $Configuration
 							"$HOST_VPC_EXE -crc2 $QUOTE$VPC_OUTPUT_FILE$QUOTE" "\n" 			
 	}
 
-	$PreLinkEvent [!$ANALYZE && !$SOURCESDK && !$JOSH]
+	$PreLinkEvent [!$ANALYZE && !$SOURCESDK && !$NO_P4]
 	{
 		$CommandLine		"call $SRCDIR\vpc_scripts\valve_p4_edit.cmd $OUTLIBDIR\$(TargetName).lib $SRCDIR" 
 	}

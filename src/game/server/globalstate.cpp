@@ -7,6 +7,9 @@
 //=============================================================================//
 #include "cbase.h"
 #include "basetypes.h"
+#ifndef ZMR
+#include "saverestore.h"
+#endif
 #include "saverestore_utlvector.h"
 #include "saverestore_utlsymbol.h"
 #include "globalstate.h"
@@ -289,11 +292,19 @@ void CGlobalState::Reset( void )
 
 void SaveGlobalState( CSaveRestoreData *pSaveData )
 {
+#ifndef ZMR
+	CSave saveHelper( pSaveData );
+	gGlobalState.Save( saveHelper );
+#endif
 }
 
 
 void RestoreGlobalState( CSaveRestoreData *pSaveData )
 {
+#ifndef ZMR
+	CRestore restoreHelper( pSaveData );
+	gGlobalState.Restore( restoreHelper );
+#endif
 }
 
 

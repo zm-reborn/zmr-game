@@ -1142,9 +1142,7 @@ bool CalcPlayersOnFriendsList( int iMinFriends )
 
 	// determine local player team
 	int iLocalPlayerIndex =  GetLocalPlayerIndex();
-#ifdef _X360
 	uint64 XPlayerUid = 0;
-#endif
 
 	if ( IsPC() )
 	{
@@ -1154,17 +1152,17 @@ bool CalcPlayersOnFriendsList( int iMinFriends )
 			return false;
 
 	}
-	else
+	else if ( IsX360() )
 	{
-#ifdef _X360
 		if ( !matchmaking )
 			return false;
 
 		XPlayerUid = XBX_GetPrimaryUserId();
-#else
+	}
+	else
+	{
 		// other platforms...?
 		return false;
-#endif
 	}
 	// Loop through the players
 	int iTotalFriends = 0;
@@ -1187,18 +1185,16 @@ bool CalcPlayersOnFriendsList( int iMinFriends )
 					continue;
 #endif
 			}
-			else
+			else if ( IsX360() )
 			{
-#ifdef _X360
 				uint64 XUid[1];
 				XUid[0] = matchmaking->PlayerIdToXuid( iPlayerIndex );
 				BOOL bFriend;
-
+#ifdef _X360
 				XUserAreUsersFriends( XPlayerUid, XUid, 1, &bFriend, NULL );
-
+#endif // _X360
 				if ( !bFriend )
 					continue;
-#endif // _X360
 			}
 
 			iTotalFriends++;

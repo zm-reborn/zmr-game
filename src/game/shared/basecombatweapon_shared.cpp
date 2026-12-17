@@ -32,6 +32,12 @@
 #include "fmtstr.h"
 #include "gameweaponmanager.h"
 
+#ifndef ZMR
+#ifdef HL2MP
+	#include "hl2mp_gamerules.h"
+#endif
+#endif
+
 #endif
 
 #include "vprof.h"
@@ -765,6 +771,12 @@ void CBaseCombatWeapon::OnPickedUp( CBaseCombatCharacter *pNewOwner )
 	{
 		m_OnNPCPickup.FireOutput(pNewOwner, this);
 	}
+
+#ifndef ZMR
+#ifdef HL2MP
+	HL2MPRules()->RemoveLevelDesignerPlacedObject( this );
+#endif
+#endif
 
 	// Someone picked me up, so make it so that I can't be removed.
 	SetRemoveable( false );
@@ -2580,9 +2592,6 @@ BEGIN_PREDICTION_DATA( CBaseCombatWeapon )
 
 	// Not networked
 
-#ifndef ZMR // ZMRCHANGE: What's the point of this? It's already here above.
-	DEFINE_PRED_FIELD( m_flTimeWeaponIdle, FIELD_FLOAT, FTYPEDESC_INSENDTABLE ),
-#endif
 	DEFINE_FIELD( m_bInReload, FIELD_BOOLEAN ),
 	DEFINE_FIELD( m_bFireOnEmpty, FIELD_BOOLEAN ),
 	DEFINE_FIELD( m_bFiringWholeClip, FIELD_BOOLEAN ),

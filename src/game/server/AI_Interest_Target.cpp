@@ -12,7 +12,7 @@
 // memdbgon must be the last include file in a .cpp file!!!
 #include "tier0/memdbgon.h"
 
-
+#ifdef ZMR // Needed for compile
 BEGIN_SIMPLE_DATADESC( CAI_InterestTarget_t )
 	DEFINE_FIELD( m_eType,		FIELD_INTEGER ),
 	DEFINE_FIELD( m_hTarget,		FIELD_EHANDLE ),
@@ -22,7 +22,7 @@ BEGIN_SIMPLE_DATADESC( CAI_InterestTarget_t )
 	DEFINE_FIELD( m_flRamp,		FIELD_FLOAT ),
 	DEFINE_FIELD( m_flInterest,	FIELD_FLOAT ),
 END_DATADESC()
-
+#endif
 
 bool CAI_InterestTarget_t::IsThis( CBaseEntity *pThis )
 {

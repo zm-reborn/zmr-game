@@ -89,6 +89,12 @@ public:
 	float  m_flNextResetCheckTime;
 #endif
 
+#ifndef ZMR
+#if defined( HL2MP )
+	virtual const char *GetWeaponClassForAmmo() const { return NULL; }
+#endif
+#endif
+
 	DECLARE_DATADESC();
 protected:
 	virtual void ComeToRest( void );

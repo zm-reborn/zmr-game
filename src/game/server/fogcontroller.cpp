@@ -61,9 +61,7 @@ BEGIN_DATADESC( CFogController )
 	DEFINE_KEYFIELD( m_fog.maxdensity,		FIELD_FLOAT,	"fogmaxdensity" ),
 	DEFINE_KEYFIELD( m_fog.farz,			FIELD_FLOAT,	"farz" ),
 	DEFINE_KEYFIELD( m_fog.duration,		FIELD_FLOAT,	"foglerptime" ),
-#ifndef ZMR // ZMRCHANGE: RADIAL ON.
 	DEFINE_KEYFIELD( m_fog.radial,			FIELD_BOOLEAN,  "fogradial" ),
-#endif
 
 	DEFINE_THINKFUNC( SetLerpValues ),
 

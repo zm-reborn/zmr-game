@@ -71,7 +71,9 @@ public:
 	int					m_nLastButtonState;
 
 	CHandle<CBasePlayer>	m_player;
+#ifdef ZMR
 	int						m_iStartTeam;
+#endif
 };
 
 
@@ -140,7 +142,7 @@ void CGameUI::Deactivate( CBaseEntity *pActivator )
 			m_player->RemoveFlag( FL_ATCONTROLS );
 
 #ifdef ZMR // ZMRCHANGE: Fix death-release. This never got changed back.
-		m_player->RemoveFlag( FL_ONTRAIN );
+			m_player->RemoveFlag( FL_ONTRAIN );
 #endif
 		}
 

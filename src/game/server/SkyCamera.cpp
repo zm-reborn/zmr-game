@@ -55,9 +55,7 @@ BEGIN_DATADESC( CSkyCamera )
 	DEFINE_KEYFIELD( m_skyboxData.fog.start,			FIELD_FLOAT, "fogstart" ),
 	DEFINE_KEYFIELD( m_skyboxData.fog.end,				FIELD_FLOAT, "fogend" ),
 	DEFINE_KEYFIELD( m_skyboxData.fog.maxdensity,		FIELD_FLOAT, "fogmaxdensity" ),
-#ifndef ZMR // ZMRCHANGE: RADIAL ON.
 	DEFINE_KEYFIELD( m_skyboxData.fog.radial,			FIELD_BOOLEAN, "fogradial" ),
-#endif
 
 END_DATADESC()
 
@@ -150,6 +148,14 @@ void CSkyCamera::Activate( )
 				m_skyboxData.fog.colorSecondary = m_skyboxData.fog.colorPrimary;
 			}
 		}
+	}
+#endif
+
+#ifndef ZMR
+	// matches the behavior of fog controller
+	if ( GameRules()->IsOfficialMap() )
+	{
+		m_skyboxData.fog.radial = true;
 	}
 #endif
 }

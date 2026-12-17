@@ -29,6 +29,9 @@
 #include "isaverestore.h"
 #include "datacache/imdlcache.h"
 #include "eventlist.h"
+#ifndef ZMR
+#include "saverestore.h"
+#endif
 #include "physics_saverestore.h"
 #include "vphysics/constraints.h"
 #include "ragdoll_shared.h"
@@ -50,6 +53,9 @@
 #include "posedebugger.h"
 #include "tier0/icommandline.h"
 #include "prediction.h"
+#ifndef ZMR
+#include "replay/replay_ragdoll.h"
+#endif
 #include "studio_stats.h"
 #include "tier1/callqueue.h"
 
@@ -3594,8 +3600,10 @@ void C_BaseAnimating::DoAnimationEvents( CStudioHdr *pStudioHdr )
 	if ( nSeqNum >= nStudioNumSeq )
 	{
 #ifndef ZMR // ZMRCHANGE: Don't spam this in the console.
+#ifndef HL2MP
 		// This can happen e.g. while reloading Heavy's shotgun, switch to the minigun.
 		Warning( "%s[%d]: Playing sequence %d but there's only %d in total?\n", GetDebugName(), entindex(), nSeqNum, nStudioNumSeq );
+#endif
 #endif
 		return;
 	}

@@ -24,6 +24,9 @@
 extern short	g_sModelIndexFireball;		// (in combatweapon.cpp) holds the index for the fireball 
 extern short	g_sModelIndexWExplosion;	// (in combatweapon.cpp) holds the index for the underwater explosion
 extern short	g_sModelIndexSmoke;			// (in combatweapon.cpp) holds the index for the smoke cloud
+#ifndef ZMR
+extern ConVar    sk_plr_dmg_grenade;
+#endif
 
 #if !defined( CLIENT_DLL )
 

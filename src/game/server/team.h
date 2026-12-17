@@ -25,6 +25,7 @@ public:
 	virtual ~CTeam( void );
 
 	DECLARE_SERVERCLASS();
+	DECLARE_DATADESC();
 
 	virtual void Precache( void ) { return; };
 
@@ -79,6 +80,9 @@ public:
 	virtual int GetAliveMembers( void ) const;
 
 public:
+#ifndef ZMR
+	CUtlVector< CTeamSpawnPoint * > m_aSpawnPoints;
+#endif
 	CUtlVector< CBasePlayer * >		m_aPlayers;
 
 	// Data

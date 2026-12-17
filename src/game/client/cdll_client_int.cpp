@@ -53,6 +53,9 @@
 #include "c_user_message_register.h"
 #include "IGameUIFuncs.h"
 #include "saverestoretypes.h"
+#ifndef ZMR
+#include "saverestore.h"
+#endif
 #include "physics_saverestore.h"
 #include "igameevents.h"
 #include "datacache/idatacache.h"
@@ -104,10 +107,7 @@
 #endif
 #include "vgui/ILocalize.h"
 #include "vgui/IVGui.h"
-#ifdef _X360
 #include "ixboxsystem.h"
-#include "engine/imatchmaking.h"
-#endif
 #include "ipresence.h"
 #include "engine/imatchmaking.h"
 #include "cdll_bounded_cvars.h"
@@ -126,6 +126,10 @@
 #include "mouthinfo.h"
 #include "sourcevr/isourcevirtualreality.h"
 #include "client_virtualreality.h"
+#ifndef ZMR
+#include "mumble.h"
+#include "steamshare.h"
+#endif
 #include "vgui_controls/BuildGroup.h"
 
 #include "secure_command_line.h"
@@ -208,10 +212,8 @@ IGameEventManager2 *gameeventmanager = NULL;
 ISoundEmitterSystemBase *soundemitterbase = NULL;
 IInputSystem *inputsystem = NULL;
 ISceneFileCache *scenefilecache = NULL;
-#ifdef _X360
 IXboxSystem *xboxsystem = NULL;	// Xbox 360 only
 IMatchmaking *matchmaking = NULL;
-#endif
 IUploadGameStats *gamestatsuploader = NULL;
 IClientReplayContext *g_pClientReplayContext = NULL;
 #if defined( REPLAY_ENABLED )
@@ -954,12 +956,10 @@ int CHLClient::Init( CreateInterfaceFn appSystemFactory, CreateInterfaceFn physi
 		return false;
 	if ( (scenefilecache = (ISceneFileCache *)appSystemFactory( SCENE_FILE_CACHE_INTERFACE_VERSION, NULL )) == NULL )
 		return false;
-#ifdef _X360
-	if ( (xboxsystem = (IXboxSystem *)appSystemFactory( XBOXSYSTEM_INTERFACE_VERSION, NULL )) == NULL )
+	if ( IsX360() && (xboxsystem = (IXboxSystem *)appSystemFactory( XBOXSYSTEM_INTERFACE_VERSION, NULL )) == NULL )
 		return false;
-	if ( (matchmaking = (IMatchmaking *)appSystemFactory( VENGINE_MATCHMAKING_VERSION, NULL )) == NULL )
+	if ( IsX360() && (matchmaking = (IMatchmaking *)appSystemFactory( VENGINE_MATCHMAKING_VERSION, NULL )) == NULL )
 		return false;
-#endif
 #ifndef _XBOX
 	if ( ( gamestatsuploader = (IUploadGameStats *)appSystemFactory( INTERFACEVERSION_UPLOADGAMESTATS, NULL )) == NULL )
 		return false;
@@ -1042,6 +1042,10 @@ int CHLClient::Init( CreateInterfaceFn appSystemFactory, CreateInterfaceFn physi
 	IGameSystem::Add( ClientThinkList() );
 	IGameSystem::Add( ClientSoundscapeSystem() );
 	IGameSystem::Add( PerfVisualBenchmark() );
+#ifndef ZMR
+	IGameSystem::Add( MumbleSystem() );
+	IGameSystem::Add( SteamShareSystem() );
+#endif
 
 	#if defined( TF_CLIENT_DLL )
 	IGameSystem::Add( CustomTextureToolCacheGameSystem() );
@@ -1101,6 +1105,12 @@ int CHLClient::Init( CreateInterfaceFn appSystemFactory, CreateInterfaceFn physi
 
 	if ( !PhysicsDLLInit( physicsFactory ) )
 		return false;
+
+#ifndef ZMR
+	g_pGameSaveRestoreBlockSet->AddBlockHandler( GetEntitySaveRestoreBlockHandler() );
+	g_pGameSaveRestoreBlockSet->AddBlockHandler( GetPhysSaveRestoreBlockHandler() );
+	g_pGameSaveRestoreBlockSet->AddBlockHandler( GetViewEffectsRestoreBlockHandler() );
+#endif
 
 	ClientWorldFactoryInit();
 
@@ -1223,6 +1233,12 @@ void CHLClient::Shutdown( void )
 
 	C_BaseAnimating::ShutdownBoneSetupThreadPool();
 	ClientWorldFactoryShutdown();
+
+#ifndef ZMR
+	g_pGameSaveRestoreBlockSet->RemoveBlockHandler( GetViewEffectsRestoreBlockHandler() );
+	g_pGameSaveRestoreBlockSet->RemoveBlockHandler( GetPhysSaveRestoreBlockHandler() );
+	g_pGameSaveRestoreBlockSet->RemoveBlockHandler( GetEntitySaveRestoreBlockHandler() );
+#endif
 
 	ClientVoiceMgr_Shutdown();
 
@@ -1584,6 +1600,14 @@ void CHLClient::StartStatsReporting( HANDLE handle, bool bArbitrated )
 //-----------------------------------------------------------------------------
 void CHLClient::InvalidateMdlCache()
 {
+	// Model panels (CMDLPanel) cache CStudioHdrs, which hold virtualmodel_t pointers that
+	// an MDL cache flush (r_flushlod, flush, flush_locked) frees. Bump the vgui serial so
+	// they rebuild them, otherwise they'll read freed memory.
+	if ( vgui::ivgui() )
+	{
+		vgui::ivgui()->InvalidateMdlCache();
+	}
+
 	C_BaseAnimating *pAnimating;
 	for ( C_BaseEntity *pEntity = ClientEntityList().FirstBaseEntity(); pEntity; pEntity = ClientEntityList().NextBaseEntity(pEntity) )
 	{
@@ -2362,38 +2386,76 @@ void CHLClient::FrameStageNotify( ClientFrameStage_t curStage )
 	}
 }
 
+#ifndef ZMR
+CSaveRestoreData *SaveInit( int size );
+#endif
+
 // Save/restore system hooks
 CSaveRestoreData  *CHLClient::SaveInit( int size )
 {
+#ifdef ZMR
 	return nullptr;
+#else
+	return ::SaveInit(size);
+#endif
 }
 
 void CHLClient::SaveWriteFields( CSaveRestoreData *pSaveData, const char *pname, void *pBaseData, datamap_t *pMap, typedescription_t *pFields, int fieldCount )
 {
+#ifndef ZMR
+	CSave saveHelper( pSaveData );
+	saveHelper.WriteFields( pname, pBaseData, pMap, pFields, fieldCount );
+#endif
 }
 
 void CHLClient::SaveReadFields( CSaveRestoreData *pSaveData, const char *pname, void *pBaseData, datamap_t *pMap, typedescription_t *pFields, int fieldCount )
 {
+#ifndef ZMR
+	CRestore restoreHelper( pSaveData );
+	restoreHelper.ReadFields( pname, pBaseData, pMap, pFields, fieldCount );
+#endif
 }
 
 void CHLClient::PreSave( CSaveRestoreData *s )
 {
+#ifndef ZMR
+	g_pGameSaveRestoreBlockSet->PreSave( s );
+#endif
 }
 
 void CHLClient::Save( CSaveRestoreData *s )
 {
+#ifndef ZMR
+	CSave saveHelper( s );
+	g_pGameSaveRestoreBlockSet->Save( &saveHelper );
+#endif
 }
 
 void CHLClient::WriteSaveHeaders( CSaveRestoreData *s )
 {
+#ifndef ZMR
+	CSave saveHelper( s );
+	g_pGameSaveRestoreBlockSet->WriteSaveHeaders( &saveHelper );
+	g_pGameSaveRestoreBlockSet->PostSave();
+#endif
 }
 
 void CHLClient::ReadRestoreHeaders( CSaveRestoreData *s )
 {
+#ifndef ZMR
+	CRestore restoreHelper( s );
+	g_pGameSaveRestoreBlockSet->PreRestore();
+	g_pGameSaveRestoreBlockSet->ReadRestoreHeaders( &restoreHelper );
+#endif
 }
 
 void CHLClient::Restore( CSaveRestoreData *s, bool b )
 {
+#ifndef ZMR
+	CRestore restore(s);
+	g_pGameSaveRestoreBlockSet->Restore( &restore, b );
+	g_pGameSaveRestoreBlockSet->PostRestore();
+#endif
 }
 
 static CUtlVector<EHANDLE> g_RestoredEntities;

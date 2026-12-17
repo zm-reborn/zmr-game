@@ -1,0 +1,32 @@
+#!/bin/bash
+
+set -euo pipefail
+
+pushd `dirname $0` > /dev/null
+
+if [ $# -eq 0 ]; then
+    BUILD_MODE="release"
+else
+    if [[ "$1" == "debug" ]]; then
+        BUILD_MODE="debug"
+    elif [[ "$1" == "release" ]]; then
+        BUILD_MODE="release"
+    else
+        echo "Usage: $0 [debug|release]"
+        exit 1
+    fi
+fi
+
+solution_out="_vpc_/game"
+build_dir="${solution_out}_$BUILD_MODE"
+
+if [[ ! -e "$build_dir/build.ninja" ]]; then
+    devtools/bin/vpc /zmr /linux64 /ninja /define:SOURCESDK +game /nosrcctl /mksln "$solution_out" $@
+fi
+
+# Remove some unsupported clang commands.
+sed -i 's/-fpredictive-commoning//g; s/-fvar-tracking-assignments//g' "$build_dir/compile_commands.json"
+
+ninja -C "$build_dir" -j$(nproc)
+
+popd > /dev/null

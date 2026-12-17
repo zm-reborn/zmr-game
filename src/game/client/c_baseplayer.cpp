@@ -7,6 +7,9 @@
 //===========================================================================//
 #include "cbase.h"
 #include "c_baseplayer.h"
+#ifndef ZMR
+#include "flashlighteffect.h"
+#endif
 #include "weapon_selection.h"
 #include "history_resource.h"
 #include "iinput.h"
@@ -421,10 +424,17 @@ LINK_ENTITY_TO_CLASS( player, C_BasePlayer );
 C_BasePlayer::C_BasePlayer() : m_iv_vecViewOffset( "C_BasePlayer::m_iv_vecViewOffset" )
 {
 	AddVar( &m_vecViewOffset, &m_iv_vecViewOffset, LATCH_SIMULATION_VAR );
+
+	AddVar( &m_Local.m_vecPunchAngle, &m_Local.m_iv_vecPunchAngle, LATCH_SIMULATION_VAR );
+	AddVar( &m_Local.m_vecPunchAngleVel, &m_Local.m_iv_vecPunchAngleVel, LATCH_SIMULATION_VAR );
 	
 #ifdef _DEBUG																
 	m_vecLadderNormal.Init();
 	m_vecOldViewAngles.Init();
+#endif
+
+#ifndef ZMR
+	m_pFlashlight = NULL;
 #endif
 
 	m_pCurrentVguiScreen = NULL;
@@ -466,6 +476,10 @@ C_BasePlayer::~C_BasePlayer()
 	{
 		s_pLocalPlayer = NULL;
 	}
+
+#ifndef ZMR
+	delete m_pFlashlight;
+#endif
 }
 
 static float s_flLocalPlayerSpawnTime = -1.0f;
@@ -1255,6 +1269,34 @@ void C_BasePlayer::TeamChange( int iNewTeam )
 //-----------------------------------------------------------------------------
 void C_BasePlayer::UpdateFlashlight()
 {
+#ifndef ZMR
+	// The dim light is the flashlight.
+	if ( IsEffectActive( EF_DIMLIGHT ) )
+	{
+		if (!m_pFlashlight)
+		{
+			// Turned on the headlight; create it.
+			m_pFlashlight = new CFlashlightEffect(index);
+
+			if (!m_pFlashlight)
+				return;
+
+			m_pFlashlight->TurnOn();
+		}
+
+		Vector vecForward, vecRight, vecUp;
+		EyeVectors( &vecForward, &vecRight, &vecUp );
+
+		// Update the light with the new position and direction.		
+		m_pFlashlight->UpdateLight( EyePosition(), vecForward, vecRight, vecUp, FLASHLIGHT_DISTANCE );
+	}
+	else if (m_pFlashlight)
+	{
+		// Turned off the flashlight; delete it.
+		delete m_pFlashlight;
+		m_pFlashlight = NULL;
+	}
+#endif
 }
 
 
@@ -2182,7 +2224,7 @@ C_BaseViewModel *C_BasePlayer::GetViewModel( int index_ /*= 0*/, bool bObserverO
 	
 	if ( bObserverOK && GetObserverMode() == OBS_MODE_IN_EYE )
 	{
-		C_BasePlayer *target =  ToBasePlayer( GetObserverTarget() );
+		C_BasePlayer *target = ToBasePlayer( GetObserverTarget() );
 
 		// get the targets viewmodel unless the target is an observer itself
 		if ( target && target != this && !target->IsObserver() )

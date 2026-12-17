@@ -14,6 +14,12 @@
 #include "physics_saverestore.h"
 #include "world.h"
 
+#ifndef ZMR
+#ifdef HL2MP
+#include "hl2mp_gamerules.h"
+#endif
+#endif
+
 #ifdef TF_DLL
 #include "tf_player.h"
 #include "entity_healthkit.h"
@@ -305,6 +311,10 @@ void CItem::FallThink ( void )
 
 		m_vOriginalSpawnOrigin = GetAbsOrigin();
 		m_vOriginalSpawnAngles = GetAbsAngles();
+
+#ifndef ZMR
+		HL2MPRules()->AddLevelDesignerPlacedObject( this );
+#endif
 	}
 #endif // HL2MP
 
@@ -482,6 +492,12 @@ void CItem::ItemTouch( CBaseEntity *pOther )
 		else
 		{
 			UTIL_Remove( this );
+
+#ifndef ZMR
+#ifdef HL2MP
+			HL2MPRules()->RemoveLevelDesignerPlacedObject( this );
+#endif
+#endif
 		}
 	}
 	else if (gEvilImpulse101)

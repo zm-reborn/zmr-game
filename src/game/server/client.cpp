@@ -41,7 +41,11 @@
 #include "tf_gamerules.h"
 #endif
 
-
+#ifndef ZMR
+#ifdef HL2_DLL
+#include "weapon_physcannon.h"
+#endif
+#endif
 
 // memdbgon must be the last include file in a .cpp file!!!
 #include "tier0/memdbgon.h"
@@ -878,7 +882,6 @@ CON_COMMAND( say_team, "Display player message to team" )
 
 //------------------------------------------------------------------------------
 //------------------------------------------------------------------------------
-#ifndef ZMR
 CON_COMMAND( give, "Give item to player.\n\tArguments: <item_name>" )
 {
 	CBasePlayer *pPlayer = ToBasePlayer( UTIL_GetCommandClient() ); 
@@ -893,19 +896,8 @@ CON_COMMAND( give, "Give item to player.\n\tArguments: <item_name>" )
 		// Don't allow regular users to create point_servercommand entities for the same reason as blocking ent_fire
 		if ( !Q_stricmp( item_to_give, "point_servercommand" ) )
 		{
-			if ( engine->IsDedicatedServer() )
-			{
-				// We allow people with disabled autokick to do it, because they already have rcon.
-				if ( pPlayer->IsAutoKickDisabled() == false )
-					return;
-			}
-			else if ( gpGlobals->maxClients > 1 )
-			{
-				// On listen servers with more than 1 player, only allow the host to create point_servercommand.
-				CBasePlayer *pHostPlayer = UTIL_GetListenServerHost();
-				if ( pPlayer != pHostPlayer )
-					return;
-			}
+			if ( !UTIL_CanPlayerUseEntityIO( pPlayer ) )
+				return;
 		}
 
 		// Dirty hack to avoid suit playing it's pickup sound
@@ -919,7 +911,6 @@ CON_COMMAND( give, "Give item to player.\n\tArguments: <item_name>" )
 		pPlayer->GiveNamedItem( STRING(iszItem) );
 	}
 }
-#endif
 
 
 //------------------------------------------------------------------------------
@@ -1059,7 +1050,9 @@ void CC_Player_PhysSwap( void )
 
 			if ( !Q_stricmp( strWeaponName, "weapon_physcannon" ) )
 			{
-				//PhysCannonForceDrop( pWeapon, NULL );
+#ifndef ZMR
+				PhysCannonForceDrop( pWeapon, NULL );
+#endif
 				pPlayer->SelectLastItem();
 			}
 			else
@@ -1238,10 +1231,8 @@ void CC_God_f (void)
 		   return;
    }
 #else
-#ifndef ZMR // ZMRCHANGE: Allow some useful cheat commands.
 	if ( gpGlobals->deathmatch )
 		return;
-#endif // ZMR
 #endif
 
 	pPlayer->ToggleFlag( FL_GODMODE );
@@ -1409,10 +1400,8 @@ void CC_Notarget_f (void)
 	if ( !pPlayer )
 		return;
 
-#ifndef ZMR // ZMRCHANGE: Allow some useful cheat commands.
 	if ( gpGlobals->deathmatch )
 		return;
-#endif
 
 	pPlayer->ToggleFlag( FL_NOTARGET );
 	if ( !(pPlayer->GetFlags() & FL_NOTARGET ) )

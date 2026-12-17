@@ -12,6 +12,9 @@
 #include "game.h"
 #include "entityapi.h"
 #include "client.h"
+#ifndef ZMR
+#include "saverestore.h"
+#endif
 #include "entitylist.h"
 #include "gamerules.h"
 #include "soundent.h"
@@ -19,6 +22,9 @@
 #include "server_class.h"
 #include "ai_node.h"
 #include "ai_link.h"
+#ifndef ZMR
+#include "ai_saverestore.h"
+#endif
 #include "ai_networkmanager.h"
 #include "ndebugoverlay.h"
 #include "ivoiceserver.h"
@@ -37,6 +43,9 @@
 #include "bitbuf.h"
 #include "saverestoretypes.h"
 #include "physics_saverestore.h"
+#ifndef ZMR
+#include "achievement_saverestore.h"
+#endif
 #include "tier0/vprof.h"
 #include "effect_dispatch_data.h"
 #include "engine/IStaticPropMgr.h"
@@ -76,10 +85,8 @@
 #include "tier2/tier2.h"
 #include "particles/particles.h"
 #include "gamestats.h"
-#ifdef _X360
 #include "ixboxsystem.h"
 #include "engine/imatchmaking.h"
-#endif
 #include "hl2orange.spa.h"
 #include "particle_parse.h"
 #ifndef NO_STEAM
@@ -156,6 +163,11 @@ IUploadGameStats *gamestatsuploader = NULL;
 
 CTimedEventMgr g_NetworkPropertyEventMgr;
 
+#ifndef ZMR
+ISaveRestoreBlockHandler *GetEventQueueSaveRestoreBlockHandler();
+ISaveRestoreBlockHandler *GetCommentarySaveRestoreBlockHandler();
+#endif
+
 CUtlLinkedList<CMapEntityRef, unsigned short> g_MapEntityRefs;
 
 // Engine interfaces.
@@ -180,11 +192,9 @@ ISoundEmitterSystemBase *soundemitterbase = NULL;
 IServerPluginHelpers *serverpluginhelpers = NULL;
 IServerEngineTools *serverenginetools = NULL;
 ISceneFileCache *scenefilecache = NULL;
-#ifdef _X360
 IXboxSystem *xboxsystem = NULL;	// Xbox 360 only
 IMatchmaking *matchmaking = NULL;	// Xbox 360 only
-#endif
-IScriptManager* scriptmanager = NULL;
+IScriptManager *scriptmanager = NULL;
 #if defined( REPLAY_ENABLED )
 IReplaySystem *g_pReplay = NULL;
 IServerReplayContext *g_pReplayServerContext = NULL;
@@ -622,12 +632,10 @@ bool CServerGameDLL::DLLInit( CreateInterfaceFn appSystemFactory,
 		return false;
 	if ( (scenefilecache = (ISceneFileCache *)appSystemFactory( SCENE_FILE_CACHE_INTERFACE_VERSION, NULL )) == NULL )
 		return false;
-#ifdef _X360
-	if ( (xboxsystem = (IXboxSystem *)appSystemFactory( XBOXSYSTEM_INTERFACE_VERSION, NULL )) == NULL )
+	if ( IsX360() && (xboxsystem = (IXboxSystem *)appSystemFactory( XBOXSYSTEM_INTERFACE_VERSION, NULL )) == NULL )
 		return false;
-	if ( (matchmaking = (IMatchmaking *)appSystemFactory( VENGINE_MATCHMAKING_VERSION, NULL )) == NULL )
+	if ( IsX360() && (matchmaking = (IMatchmaking *)appSystemFactory( VENGINE_MATCHMAKING_VERSION, NULL )) == NULL )
 		return false;
-#endif
 
 	if ( !CommandLine()->CheckParm( "-noscripting") )
 	{
@@ -682,6 +690,17 @@ bool CServerGameDLL::DLLInit( CreateInterfaceFn appSystemFactory,
 	g_pcv_hideServer = g_pCVar->FindVar( "hide_server" );
 
 	sv_maxreplay = g_pCVar->FindVar( "sv_maxreplay" );
+
+#ifndef ZMR
+	g_pGameSaveRestoreBlockSet->AddBlockHandler( GetEntitySaveRestoreBlockHandler() );
+	g_pGameSaveRestoreBlockSet->AddBlockHandler( GetPhysSaveRestoreBlockHandler() );
+	g_pGameSaveRestoreBlockSet->AddBlockHandler( GetAISaveRestoreBlockHandler() );
+	g_pGameSaveRestoreBlockSet->AddBlockHandler( GetTemplateSaveRestoreBlockHandler() );
+	g_pGameSaveRestoreBlockSet->AddBlockHandler( GetDefaultResponseSystemSaveRestoreBlockHandler() );
+	g_pGameSaveRestoreBlockSet->AddBlockHandler( GetCommentarySaveRestoreBlockHandler() );
+	g_pGameSaveRestoreBlockSet->AddBlockHandler( GetEventQueueSaveRestoreBlockHandler() );
+	g_pGameSaveRestoreBlockSet->AddBlockHandler( GetAchievementSaveRestoreBlockHandler() );
+#endif
 
 	// The string system must init first + shutdown last
 	IGameSystem::Add( GameStringSystem() );
@@ -753,6 +772,17 @@ void CServerGameDLL::DLLShutdown( void )
 
 	// Due to dependencies, these are not autogamesystems
 	ModelSoundsCacheShutdown();
+
+#ifndef ZMR
+	g_pGameSaveRestoreBlockSet->RemoveBlockHandler( GetAchievementSaveRestoreBlockHandler() );
+	g_pGameSaveRestoreBlockSet->RemoveBlockHandler( GetCommentarySaveRestoreBlockHandler() );
+	g_pGameSaveRestoreBlockSet->RemoveBlockHandler( GetEventQueueSaveRestoreBlockHandler() );
+	g_pGameSaveRestoreBlockSet->RemoveBlockHandler( GetDefaultResponseSystemSaveRestoreBlockHandler() );
+	g_pGameSaveRestoreBlockSet->RemoveBlockHandler( GetTemplateSaveRestoreBlockHandler() );
+	g_pGameSaveRestoreBlockSet->RemoveBlockHandler( GetAISaveRestoreBlockHandler() );
+	g_pGameSaveRestoreBlockSet->RemoveBlockHandler( GetPhysSaveRestoreBlockHandler() );
+	g_pGameSaveRestoreBlockSet->RemoveBlockHandler( GetEntitySaveRestoreBlockHandler() );
+#endif
 
 	char *pFilename = g_TextStatsMgr.GetStatsFilename();
 	if ( !pFilename || !pFilename[0] )
@@ -1482,7 +1512,11 @@ void CServerGameDLL::CreateNetworkStringTables( void )
 
 CSaveRestoreData *CServerGameDLL::SaveInit( int size )
 {
+#ifdef ZMR
 	return nullptr;
+#else
+	return ::SaveInit(size);
+#endif
 }
 
 //-----------------------------------------------------------------------------
@@ -1495,6 +1529,10 @@ CSaveRestoreData *CServerGameDLL::SaveInit( int size )
 //-----------------------------------------------------------------------------
 void CServerGameDLL::SaveWriteFields( CSaveRestoreData *pSaveData, const char *pname, void *pBaseData, datamap_t *pMap, typedescription_t *pFields, int fieldCount )
 {
+#ifndef ZMR
+	CSave saveHelper( pSaveData );
+	saveHelper.WriteFields( pname, pBaseData, pMap, pFields, fieldCount );
+#endif
 }
 
 
@@ -1511,24 +1549,43 @@ void CServerGameDLL::SaveWriteFields( CSaveRestoreData *pSaveData, const char *p
 
 void CServerGameDLL::SaveReadFields( CSaveRestoreData *pSaveData, const char *pname, void *pBaseData, datamap_t *pMap, typedescription_t *pFields, int fieldCount )
 {
+#ifndef ZMR
+	CRestore restoreHelper( pSaveData );
+	restoreHelper.ReadFields( pname, pBaseData, pMap, pFields, fieldCount );
+#endif
 }
 
 //-----------------------------------------------------------------------------
 
 void CServerGameDLL::SaveGlobalState( CSaveRestoreData *s )
 {
+#ifndef ZMR
+	::SaveGlobalState(s);
+#endif
 }
 
 void CServerGameDLL::RestoreGlobalState(CSaveRestoreData *s)
 {
+#ifndef ZMR
+	::RestoreGlobalState(s);
+#endif
 }
 
 void CServerGameDLL::Save( CSaveRestoreData *s )
 {
+#ifndef ZMR
+	CSave saveHelper( s );
+	g_pGameSaveRestoreBlockSet->Save( &saveHelper );
+#endif
 }
 
 void CServerGameDLL::Restore( CSaveRestoreData *s, bool b)
 {
+#ifndef ZMR
+	CRestore restore(s);
+	g_pGameSaveRestoreBlockSet->Restore( &restore, b );
+	g_pGameSaveRestoreBlockSet->PostRestore();
+#endif
 }
 
 //-----------------------------------------------------------------------------
@@ -1556,11 +1613,32 @@ CStandardSendProxies* CServerGameDLL::GetStandardSendProxies()
 
 int	CServerGameDLL::CreateEntityTransitionList( CSaveRestoreData *s, int a)
 {
+#ifdef ZMR
 	return 0;
+#else
+	CRestore restoreHelper( s );
+	// save off file base
+	int base = restoreHelper.GetReadPos();
+
+	int movedCount = ::CreateEntityTransitionList(s, a);
+	if ( movedCount )
+	{
+		g_pGameSaveRestoreBlockSet->CallBlockHandlerRestore( GetPhysSaveRestoreBlockHandler(), base, &restoreHelper, false );
+		g_pGameSaveRestoreBlockSet->CallBlockHandlerRestore( GetAISaveRestoreBlockHandler(), base, &restoreHelper, false );
+	}
+
+	GetPhysSaveRestoreBlockHandler()->PostRestore();
+	GetAISaveRestoreBlockHandler()->PostRestore();
+
+	return movedCount;
+#endif
 }
 
 void CServerGameDLL::PreSave( CSaveRestoreData *s )
 {
+#ifndef ZMR
+	g_pGameSaveRestoreBlockSet->PreSave( s );
+#endif
 }
 
 #include "client_textmessage.h"
@@ -1791,10 +1869,20 @@ void CServerGameDLL::GetSaveComment( char *text, int maxlength, float flMinutes,
 
 void CServerGameDLL::WriteSaveHeaders( CSaveRestoreData *s )
 {
+#ifndef ZMR
+	CSave saveHelper( s );
+	g_pGameSaveRestoreBlockSet->WriteSaveHeaders( &saveHelper );
+	g_pGameSaveRestoreBlockSet->PostSave();
+#endif
 }
 
 void CServerGameDLL::ReadRestoreHeaders( CSaveRestoreData *s )
 {
+#ifndef ZMR
+	CRestore restoreHelper( s );
+	g_pGameSaveRestoreBlockSet->PreRestore();
+	g_pGameSaveRestoreBlockSet->ReadRestoreHeaders( &restoreHelper );
+#endif
 }
 
 void CServerGameDLL::PreSaveGameLoaded( char const *pSaveName, bool bInGame )

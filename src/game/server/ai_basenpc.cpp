@@ -25,6 +25,9 @@
 
 #ifdef HL2_DLL
 #include "ai_interactions.h"
+#ifndef ZMR
+#include "hl2_gamerules.h"
+#endif
 #endif // HL2_DLL
 
 #include "ai_network.h"
@@ -71,6 +74,10 @@
 #include "filters.h"
 #ifdef HL2_DLL
 #include "npc_bullseye.h"
+#ifndef ZMR
+#include "hl2_player.h"
+#include "weapon_physcannon.h"
+#endif
 #endif
 #include "waterbullet.h"
 #include "in_buttons.h"
@@ -10777,12 +10784,45 @@ BEGIN_DATADESC( CAI_BaseNPC )
 
 END_DATADESC()
 
+//-----------------------------------------------------------------------------
+
+class CAI_TaskFailureCodeSaveRestoreOps : public CDefSaveRestoreOps
+{
+public:
+	virtual void Save( const SaveRestoreFieldInfo_t &fieldInfo, ISave *pSave )
+	{
+		AI_TaskFailureCode_t code = *(AI_TaskFailureCode_t *)fieldInfo.pField;
+		int nCode = ( code >= 0 && code < NUM_FAIL_CODES ) ? (int)code : (int)FAIL_NO_TARGET;
+		pSave->WriteInt( &nCode );
+	}
+
+	virtual void Restore( const SaveRestoreFieldInfo_t &fieldInfo, IRestore *pRestore )
+	{
+		int nCode = pRestore->ReadInt();
+		*(AI_TaskFailureCode_t *)fieldInfo.pField = nCode;
+	}
+
+	virtual void MakeEmpty( const SaveRestoreFieldInfo_t &fieldInfo )
+	{
+		*(AI_TaskFailureCode_t *)fieldInfo.pField = 0;
+	}
+
+	virtual bool IsEmpty( const SaveRestoreFieldInfo_t &fieldInfo )
+	{
+		return ( *(AI_TaskFailureCode_t *)fieldInfo.pField == 0 );
+	}
+};
+
+static CAI_TaskFailureCodeSaveRestoreOps g_AI_TaskFailureCodeSaveRestoreOps;
+
+//-----------------------------------------------------------------------------
+
 BEGIN_SIMPLE_DATADESC( AIScheduleState_t )
 	DEFINE_FIELD( iCurTask,				FIELD_INTEGER ),
 	DEFINE_FIELD( fTaskStatus,			FIELD_INTEGER ),
 	DEFINE_FIELD( timeStarted,			FIELD_TIME ),
 	DEFINE_FIELD( timeCurTaskStarted,	FIELD_TIME ),
-	DEFINE_FIELD( taskFailureCode,		FIELD_INTEGER ),
+	DEFINE_CUSTOM_FIELD( taskFailureCode,	&g_AI_TaskFailureCodeSaveRestoreOps ),
 	DEFINE_FIELD( iTaskInterrupt,		FIELD_INTEGER ),
 	DEFINE_FIELD( bTaskRanAutomovement,	FIELD_BOOLEAN ),
 	DEFINE_FIELD( bTaskUpdatedYaw,		FIELD_BOOLEAN ),
@@ -11731,6 +11771,30 @@ void CAI_BaseNPC::CleanupScriptsOnTeleport( bool bEnrouteAsWell )
 //-----------------------------------------------------------------------------
 bool CAI_BaseNPC::HandleInteraction(int interactionType, void *data, CBaseCombatCharacter* sourceEnt)
 {
+#ifndef ZMR
+#ifdef HL2_DLL
+	if ( interactionType == g_interactionBarnacleVictimGrab )
+	{
+		// Make the victim stop thinking so they're as good as dead without 
+		// shocking the system by destroying the entity.
+		StopLoopingSounds();
+		BarnacleDeathSound();
+ 		SetThink( NULL );
+
+		// Gag the NPC so they won't talk anymore
+		AddSpawnFlags( SF_NPC_GAG );
+
+		// Drop any weapon they're holding
+		if ( GetActiveWeapon() )
+		{
+			Weapon_Drop( GetActiveWeapon() );
+		}
+
+		return true;
+	}
+#endif // HL2_DLL
+#endif
+
 	return BaseClass::HandleInteraction( interactionType, data, sourceEnt );
 }
 

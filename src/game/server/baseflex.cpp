@@ -20,6 +20,9 @@
 #include "ai_navigator.h"
 #include "ai_moveprobe.h"
 #include "sceneentity.h"
+#ifndef ZMR
+#include "ai_baseactor.h"
+#endif
 #include "datacache/imdlcache.h"
 #include "tier1/byteswap.h"
 
@@ -1702,29 +1705,35 @@ void CBaseFlex::AddFlexAnimation( CSceneEventInfo *info )
 
 				track->SetFlexControllerIndex( FindFlexController( name ), 0, 0 );
 
-				//if ( CAI_BaseActor::IsServerSideFlexController( name ) )
-				//{
-				//	Assert( !"Should stereo controllers ever be server side only?" );
-				//	track->SetServerSide( true );
-				//}
+#ifndef ZMR
+				if ( CAI_BaseActor::IsServerSideFlexController( name ) )
+				{
+					Assert( !"Should stereo controllers ever be server side only?" );
+					track->SetServerSide( true );
+				}
+#endif
 
 				Q_strncpy( name, "left_" ,sizeof(name));
 				Q_strncat( name, track->GetFlexControllerName(),sizeof(name), COPY_ALL_CHARACTERS );
 
 				track->SetFlexControllerIndex( FindFlexController( name ), 0, 1 );
 
-				//if ( CAI_BaseActor::IsServerSideFlexController( name ) )
-				//{
-				//	Assert( !"Should stereo controllers ever be server side only?" );
-				//	track->SetServerSide( true );
-				//}
+#ifndef ZMR
+				if ( CAI_BaseActor::IsServerSideFlexController( name ) )
+				{
+					Assert( !"Should stereo controllers ever be server side only?" );
+					track->SetServerSide( true );
+				}
+#endif
 			}
 			else
 			{
 				track->SetFlexControllerIndex( FindFlexController( (char *)track->GetFlexControllerName() ), 0 );
 
+#ifndef ZMR
 				// Only non-combo tracks can be server side
-				//track->SetServerSide( CAI_BaseActor::IsServerSideFlexController( track->GetFlexControllerName() ) );
+				track->SetServerSide( CAI_BaseActor::IsServerSideFlexController( track->GetFlexControllerName() ) );
+#endif
 			}
 		}
 

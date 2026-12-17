@@ -364,6 +364,7 @@ extern	bool		g_snapAxialPlanes;
 extern	bool		g_NodrawTriggers;
 extern	bool		g_DisableWaterLighting;
 extern	bool		g_bAllowDetailCracks;
+extern	bool		g_bNoTJuncsDetail;
 extern	bool		g_bNoVirtualMesh;
 extern	char		outbase[32];
 
@@ -414,7 +415,6 @@ void	CreateBrush (int brushnum);
 // detail objects
 //=============================================================================
 
-void AddDetailBlocker( entity_t *pFuncDetailBlocker );
 void LoadEmitDetailObjectDictionary( char const* pGameDir );
 void EmitDetailObjects();
 
@@ -559,6 +559,7 @@ extern	int	firstmodelface;
 void MakeFaces (node_t *headnode);
 void MakeDetailFaces (node_t *headnode);
 face_t *FixTjuncs( node_t *headnode, face_t *pLeafFaceList );
+void EndTjuncs();
 
 face_t	*AllocFace (void);
 void FreeFace (face_t *f);
@@ -638,6 +639,7 @@ struct mapoverlay_t
 
 extern CUtlVector<mapoverlay_t>	g_aMapOverlays;
 extern CUtlVector<mapoverlay_t> g_aMapWaterOverlays;
+
 
 int Overlay_GetFromEntity( entity_t *pMapEnt );
 void Overlay_UpdateSideLists( int StartIndex );

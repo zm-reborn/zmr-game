@@ -27,6 +27,9 @@
 	#include "voice_gamemgr.h"
 	#include "globalstate.h"
 	#include "player_resource.h"
+#ifndef ZMR
+	#include "tactical_mission.h"
+#endif
 	#include "gamestats.h"
 
 #endif
@@ -884,7 +887,11 @@ void CGameRules::ClientSettingsChanged( CBasePlayer *pPlayer )
 
 CTacticalMissionManager *CGameRules::TacticalMissionManagerFactory( void )
 {
+#ifdef ZMR
 	return nullptr;
+#else
+	return new CTacticalMissionManager;
+#endif
 }
 
 #endif

@@ -9,6 +9,11 @@
 #include "c_team.h"
 #include "gamestringpool.h"
 
+#ifndef ZMR
+#ifdef HL2MP
+#include "hl2mp_gamerules.h"
+#endif
+#endif
 
 // memdbgon must be the last include file in a .cpp file!!!
 #include "tier0/memdbgon.h"
@@ -72,6 +77,10 @@ C_PlayerResource::C_PlayerResource()
 	}
 
 #ifdef HL2MP
+#ifndef ZMR
+	m_Colors[TEAM_COMBINE] = COLOR_BLUE;
+	m_Colors[TEAM_REBELS] = COLOR_RED;
+#endif
 	m_Colors[TEAM_UNASSIGNED] = COLOR_YELLOW;
 #endif
 

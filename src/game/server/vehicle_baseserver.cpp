@@ -21,6 +21,12 @@
 #include "env_player_surface_trigger.h"
 #include "rumble_shared.h"
 
+#ifndef ZMR
+#ifdef HL2_DLL
+	#include "hl2_player.h"
+#endif
+#endif
+
 // memdbgon must be the last include file in a .cpp file!!!
 #include "tier0/memdbgon.h"
 
@@ -459,6 +465,25 @@ void CBaseServerVehicle::SetPassenger( int nRole, CBaseCombatCharacter *pPasseng
 			pPlayer->ShowCrosshair( false );
 
 			GetDrivableVehicle()->EnterVehicle( pPassenger );
+
+#ifndef ZMR
+#ifdef HL2_DLL
+			// Stop the player sprint and flashlight.
+			CHL2_Player *pHL2Player = dynamic_cast<CHL2_Player*>( pPlayer );
+			if ( pHL2Player )
+			{
+				if ( pHL2Player->IsSprinting() )
+				{
+					pHL2Player->StopSprinting();
+				}
+
+				if ( pHL2Player->FlashlightIsOn() )
+				{
+					pHL2Player->FlashlightTurnOff();
+				}
+			}
+#endif
+#endif
 		}
 	}
 	else

@@ -56,6 +56,9 @@
 #include "saverestore_utlvector.h"
 #include "hltvdirector.h"
 #include "nav_mesh.h"
+#ifndef ZMR
+#include "env_zoom.h"
+#endif
 #include "rumble_shared.h"
 #include "gamestats.h"
 #include "npcevent.h"
@@ -76,7 +79,12 @@
 // NVNT haptic utils
 #include "haptics/haptic_utils.h"
 
-
+#ifndef ZMR
+#ifdef HL2_DLL
+#include "combine_mine.h"
+#include "weapon_physcannon.h"
+#endif
+#endif
 
 ConVar autoaim_max_dist( "autoaim_max_dist", "2160" ); // 2160 = 180 feet
 ConVar autoaim_max_deflect( "autoaim_max_deflect", "0.99" );
@@ -630,6 +638,7 @@ CBasePlayer::CBasePlayer( )
 	m_nNumCrouches = 0;
 	m_bDuckToggled = false;
 	m_bPhysicsWasFrozen = false;
+	m_flVPhysicsJumpVelZ = 0.0f;
 
 	// Used to mask off buttons
 	m_afButtonDisabled = 0;
@@ -2816,7 +2825,7 @@ bool CBasePlayer::IsUseableEntity( CBaseEntity *pEntity, unsigned int requiredCa
 bool CBasePlayer::CanPickupObject( CBaseEntity *pObject, float massLimit, float sizeLimit )
 {
 	// UNDONE: Make this virtual and move to HL2 player
-#ifdef HL2_DLL
+#if defined( HL2_DLL ) || defined( SDK_DLL )
 	//Must be valid
 	if ( pObject == NULL )
 		return false;
@@ -2856,6 +2865,15 @@ bool CBasePlayer::CanPickupObject( CBaseEntity *pObject, float massLimit, float 
 
 	if ( checkEnable )
 	{
+#ifndef ZMR
+#ifdef HL2_DLL
+		// Allowing picking up of bouncebombs.
+		CBounceBomb *pBomb = dynamic_cast<CBounceBomb*>(pObject);
+		if( pBomb )
+			return true;
+#endif
+#endif
+
 		// Allow pickup of phys props that are motion enabled on player pickup
 		CPhysicsProp *pProp = dynamic_cast<CPhysicsProp*>(pObject);
 		CPhysBox *pBox = dynamic_cast<CPhysBox*>(pObject);
@@ -3094,7 +3112,7 @@ int CBasePlayer::DetermineSimulationTicks( void )
 	// REI- Ideally I'd like to put more serious restrictions on user command timing here, to lockstep the clients
 	// a bit harder and prevent even this 0.25s manipulation, but my experiments so far led to unacceptable hitching
 	// even for legitimate users.
-	if ( simulation_ticks > m_nMovementTicksForUserCmdProcessingRemaining )
+	if ( ShouldLimitUserCmdProcessing() && simulation_ticks > m_nMovementTicksForUserCmdProcessingRemaining )
 		simulation_ticks = m_nMovementTicksForUserCmdProcessingRemaining;
 
 	return simulation_ticks;
@@ -3237,7 +3255,10 @@ void CBasePlayer::PhysicsSimulate( void )
 	m_nSimulationTick = gpGlobals->tickcount;
 
 	// Grant the client some time buffer to execute user commands
-	m_nMovementTicksForUserCmdProcessingRemaining++;
+	if ( ShouldLimitUserCmdProcessing() )
+	{
+		m_nMovementTicksForUserCmdProcessingRemaining++;
+	}
 
 	// See how many CUserCmds are queued up for running
 	int simulation_ticks = DetermineSimulationTicks();
@@ -4840,13 +4861,25 @@ void CBasePlayer::PostThinkVPhysics( void )
 			m_pPhysicsController->StepUp( g_pMoveData->m_outStepHeight );
 		}
 		m_pPhysicsController->Jump();
+
+		// NOTE(autumn): If we jump, we do that little step up on the physics side...
+		// We might not be in contact anymore, and want to follow normal gamemovement now.
+		// Recheck!
+		// This change was made for VPhysics Rubikon, but this also seems to cause
+		// problems in IVP a little, just more rarely...
+		// See d1_canals_02's rotatey player seesaw for a good reproducer, or
+		// roll on a props_c17/oildrum001.
+		SetTouchedPhysics( m_pPhysicsController->IsInContact() || ( m_afPhysicsFlags & PFLAG_VPHYSICS_MOTIONCONTROLLER ) );
 	}
 	g_pMoveData->m_outStepHeight = 0.0f;
 	
 	// Store these off because after running the usercmds, it'll pass them
 	// to UpdateVPhysicsPosition.	
 	m_vNewVPhysicsPosition = newPosition;
+	m_flVPhysicsJumpVelZ = MAX( m_flVPhysicsJumpVelZ, g_pMoveData->m_outJumpVel.z );
+
 	m_vNewVPhysicsVelocity = g_pMoveData->m_outWishVel;
+	m_vNewVPhysicsVelocity.z += m_flVPhysicsJumpVelZ;
 
 	m_oldOrigin = GetAbsOrigin();
 }
@@ -5019,6 +5052,8 @@ ReturnSpot:
 void CBasePlayer::InitialSpawn( void )
 {
 	m_iConnected = PlayerConnected;
+	if ( !ShouldLimitUserCmdProcessing() )
+		m_flLastUserCommandTime = gpGlobals->curtime;
 	gamestats->Event_PlayerConnected( this );
 }
 
@@ -5335,6 +5370,8 @@ int CBasePlayer::Restore( IRestore &restore )
 	newViewAngles.z = 0;	// Clear out roll
 	SetLocalAngles( newViewAngles );
 	SnapEyeAngles( newViewAngles );
+
+	m_flLastUserCommandTime = FLT_MAX;
 
 	// Copied from spawn() for now
 	SetBloodColor( BLOOD_COLOR_RED );
@@ -6839,6 +6876,20 @@ bool CBasePlayer::BumpWeapon( CBaseCombatWeapon *pWeapon )
 				hint.sprintf( "#valve_hint_select_%s", pWeapon->GetClassname() );
 				UTIL_HudHintText( this, hint.Access() );
 			}
+
+#ifndef ZMR
+			// Always switch to a newly-picked up weapon
+			if ( !PlayerHasMegaPhysCannon() )
+			{
+				// If it uses clips, load it full. (this is the first time you've picked up this type of weapon)
+				if ( pWeapon->UsesClipsForAmmo1() )
+				{
+					pWeapon->m_iClip1 = pWeapon->GetMaxClip1();
+				}
+
+				Weapon_Switch( pWeapon );
+			}
+#endif
 #endif
 		}
 		return true;
@@ -7527,7 +7578,15 @@ void CBasePlayer::Weapon_Equip( CBaseCombatWeapon *pWeapon )
 
 	bool bShouldSwitch = g_pGameRules->FShouldSwitchWeapon( this, pWeapon );
 
-
+#ifndef ZMR
+#ifdef HL2_DLL
+	if ( bShouldSwitch == false && PhysCannonGetHeldEntity( GetActiveWeapon() ) == pWeapon && 
+		 Weapon_OwnsThisType( pWeapon->GetClassname(), pWeapon->GetSubType()) )
+	{
+		bShouldSwitch = true;
+	}
+#endif//HL2_DLL
+#endif
 
 	// should we switch to this item?
 	if ( bShouldSwitch )
@@ -8280,6 +8339,9 @@ unsigned int CBasePlayer::PlayerSolidMask( bool brushOnly ) const
 //-----------------------------------------------------------------------------
 void CBasePlayer::VPhysicsShadowUpdate( IPhysicsObject *pPhysics )
 {
+	bool bJumpedThisFrame = m_flVPhysicsJumpVelZ > 0.0f;
+	m_flVPhysicsJumpVelZ = 0.0f;
+
 	if ( sv_turbophysics.GetBool() )
 		return;
 
@@ -8341,6 +8403,12 @@ void CBasePlayer::VPhysicsShadowUpdate( IPhysicsObject *pPhysics )
 
 	if ( !physicsUpdated )
 		return;
+
+	if ( bJumpedThisFrame )
+	{
+		m_oldOrigin = GetAbsOrigin();
+		return;
+	}
 
 	IPhysicsObject *pPhysGround = GetGroundVPhysics();
 
